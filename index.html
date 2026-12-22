@@ -225,9 +225,7 @@
       { id: 'financeiro', label: 'Financeiro' },
       { id: 'entregas', label: 'Entregas' },
       { id: 'calendario', label: 'Calendário' },
-      { id: 'estudio', label: 'Meu Estúdio' },
       { id: 'contratos', label: 'Contratos' },
-      { id: 'formularios', label: 'Formulários' },
       { id: 'personalizar', label: 'Personalizar' },
       { id: 'configuracoes', label: 'Configurações' }
     ];
@@ -566,9 +564,7 @@
         case 'financeiro': renderFinanceiro(container); break;
         case 'entregas': renderEntregas(container); break;
         case 'calendario': renderCalendario(container); break;
-        case 'estudio': renderEstudio(container); break;
         case 'contratos': renderContratos(container); break;
-        case 'formularios': renderFormularios(container); break;
         case 'personalizar': renderPersonalizar(container); break;
         case 'configuracoes': renderConfiguracoes(container); break;
         default: renderPainel(container);
@@ -1532,7 +1528,11 @@
           container.innerHTML = `
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2"><button id="ff-back" type="button" class="btn-dark px-3.5 py-2 rounded-full text-xs cursor-pointer">‹ Pastas</button><h1 class="text-2xl font-extrabold">${folder.name}</h1></div>
+                <div class="flex items-center gap-2">
+                  <button id="ff-back" type="button" class="btn-dark px-3.5 py-2 rounded-full text-xs cursor-pointer">‹ Pastas</button>
+                  <h1 class="text-2xl font-extrabold">${folder.name}</h1>
+                  <button id="ff-rename-current" type="button" class="btn-ghost w-8 h-8 rounded-full text-xs flex items-center justify-center cursor-pointer" title="Renomear pasta">✎</button>
+                </div>
                 <div class="relative">
                   <button id="ff-plus-btn" type="button" class="btn-primary w-10 h-10 rounded-full text-lg font-extrabold flex items-center justify-center cursor-pointer" title="Adicionar item">+</button>
                   <div id="ff-plus-menu" class="hidden absolute right-0 mt-2 w-44 rounded-2xl border bg-white p-1.5 shadow-xl z-20 space-y-1" style="border-color: var(--border);">
@@ -1574,6 +1574,22 @@
             </div>
           `;
           container.querySelector('#ff-back').onclick = () => { selectedFileFolderId = null; renderArquivos(container); };
+          container.querySelector('#ff-rename-current').onclick = () => {
+            openModal(`
+              <h3 class="font-bold text-lg mb-3">Renomear pasta</h3>
+              <form id="ff-ren-form" class="space-y-3">
+                <input id="ff-ren-name" required value="${folder.name.replace(/"/g, '&quot;')}" placeholder="Novo nome da pasta" class="pill-input" />
+                <button type="submit" class="btn-primary w-full py-2 rounded-xl text-xs cursor-pointer">Salvar nome</button>
+              </form>
+            `);
+            document.getElementById('ff-ren-form').onsubmit = e => {
+              e.preventDefault();
+              const newName = document.getElementById('ff-ren-name').value.trim();
+              if (!newName) return;
+              folder.name = newName;
+              saveState(); closeModal(); renderArquivos(container); showToast('Nome da pasta atualizado!');
+            };
+          };
           container.querySelectorAll('[data-toggle-vid]').forEach(b => {
             b.onclick = () => {
               const id = b.dataset.toggleVid;
@@ -1611,14 +1627,23 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             ${state.fileFolders.map((f, idx) => `
               <div class="panel-card-strong overflow-hidden flex flex-col">
-                <div data-open-ff="${f.id}" class="h-32 flex items-center justify-center text-4xl font-black cursor-pointer" style="background: var(--lavender); color: #1e1b1e;">${(f.name || 'A').charAt(0).toUpperCase()}</div>
+                <div data-open-ff="${f.id}" class="h-32 flex items-center justify-center text-4xl font-black cursor-pointer overflow-hidden relative" style="background: var(--lavender); color: #1e1b1e;">
+                  ${f.coverUrl ? `<img src="${f.coverUrl}" alt="${f.name.replace(/"/g, '&quot;')}" class="w-full h-full object-cover" style="object-position: ${f.coverPosX ?? 50}% ${f.coverPosY ?? 50}%; transform: scale(${f.coverScale ?? 1}); transform-origin: ${f.coverPosX ?? 50}% ${f.coverPosY ?? 50}%;" />` : (f.name || 'A').charAt(0).toUpperCase()}
+                </div>
                 <div class="p-3.5 space-y-2">
                   <div class="font-extrabold text-sm truncate">${f.name}</div>
                   <div class="text-[11px]" style="color: var(--text-muted);">${(f.items || []).length} itens</div>
                   <div class="flex gap-1.5 pt-1">
                     <button type="button" data-mv-ff="${idx}:-1" class="w-8 h-8 rounded-full btn-dark text-xs cursor-pointer">‹</button>
                     <button type="button" data-mv-ff="${idx}:1" class="w-8 h-8 rounded-full btn-dark text-xs cursor-pointer">›</button>
-                    <button type="button" data-del-ff="${f.id}" class="ml-auto px-2.5 h-8 rounded-full btn-ghost text-xs cursor-pointer">×</button>
+                    <div class="relative ml-auto">
+                      <button type="button" data-ff-menu-btn="${f.id}" title="Mais opções" class="w-8 h-8 rounded-full btn-ghost text-sm font-extrabold flex items-center justify-center cursor-pointer">⋯</button>
+                      <div data-ff-menu="${f.id}" class="hidden absolute right-0 bottom-9 w-40 rounded-2xl border bg-white p-1.5 shadow-xl z-20 space-y-1" style="border-color: var(--border);">
+                        <button type="button" data-cover-ff="${f.id}" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-[#faf8f5] cursor-pointer text-[#1e1b1e]">Capa</button>
+                        <button type="button" data-edit-ff="${f.id}" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-[#faf8f5] cursor-pointer text-[#1e1b1e]">Renomear</button>
+                        <button type="button" data-del-ff="${f.id}" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-[#faf8f5] cursor-pointer text-red-600">Apagar</button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1628,15 +1653,255 @@
       `;
       container.querySelector('#ff-add').onclick = () => {
         openModal(`<h3 class="font-bold text-lg mb-3">Nova pasta</h3><form id="fff" class="space-y-3"><input id="fff-n" required placeholder="Nome da pasta" class="pill-input" /><button type="submit" class="btn-primary w-full py-2 rounded-xl text-xs cursor-pointer">Criar</button></form>`);
-        document.getElementById('fff').onsubmit = e => { e.preventDefault(); state.fileFolders.push({ id: 'ff' + Date.now(), name: document.getElementById('fff-n').value.trim(), items: [] }); saveState(); closeModal(); renderArquivos(container); };
+        document.getElementById('fff').onsubmit = e => {
+          e.preventDefault();
+          const name = document.getElementById('fff-n').value.trim();
+          if (!name) return;
+          state.fileFolders.unshift({ id: 'ff' + Date.now(), name, description: '', items: [] });
+          saveState(); closeModal(); renderArquivos(container); showToast('Pasta criada!');
+        };
       };
-      container.querySelectorAll('[data-open-ff]').forEach(el => el.onclick = () => { selectedFileFolderId = el.dataset.openFf; renderArquivos(container); });
-      container.querySelectorAll('[data-mv-ff]').forEach(b => b.onclick = () => {
-        const [i, d] = b.dataset.mvFf.split(':').map(Number);
-        const j = i + d;
-        if (j < 0 || j >= state.fileFolders.length) return;
-        const tmp = state.fileFolders[i]; state.fileFolders[i] = state.fileFolders[j]; state.fileFolders[j] = tmp;
-        saveState(); renderArquivos(container);
+      container.querySelectorAll('[data-open-ff]').forEach(el => {
+        el.onclick = () => { selectedFileFolderId = el.dataset.openFf; renderArquivos(container); };
+      });
+      container.querySelectorAll('[data-mv-ff]').forEach(btn => {
+        btn.onclick = () => {
+          const [idxStr, dirStr] = btn.dataset.mvFf.split(':');
+          const idx = Number(idxStr);
+          const to = idx + Number(dirStr);
+          if (to < 0 || to >= state.fileFolders.length) return;
+          const copy = [...state.fileFolders];
+          const [item] = copy.splice(idx, 1);
+          copy.splice(to, 0, item);
+          state.fileFolders = copy;
+          saveState(); renderArquivos(container);
+        };
+      });
+      container.querySelectorAll('[data-ff-menu-btn]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const id = btn.dataset.ffMenuBtn;
+          container.querySelectorAll('[data-ff-menu]').forEach(m => {
+            if (m.dataset.ffMenu === id) m.classList.toggle('hidden');
+            else m.classList.add('hidden');
+          });
+        };
+      });
+      container.querySelectorAll('[data-cover-ff]').forEach(b => b.onclick = () => {
+        const target = state.fileFolders.find(x => x.id === b.dataset.coverFf);
+        if (!target) return;
+        let draftUrl = target.coverUrl || '';
+        let draftScale = Number(target.coverScale ?? 1);
+        let draftX = Number(target.coverPosX ?? 50);
+        let draftY = Number(target.coverPosY ?? 50);
+        let draftRatio = target.coverRatio || '1:1'; // '4:5' | '1:1' | 'original'
+
+        openModal(`
+          <div class="space-y-4">
+            <h3 class="font-extrabold text-xl">Ajustar foto</h3>
+
+            <!-- Proporções (só aparecem quando há imagem) -->
+            <div id="ff-cover-ratios" class="flex flex-wrap items-center justify-center gap-2 ${draftUrl ? '' : 'hidden'}">
+              <button type="button" data-ratio="4:5" class="px-4 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${draftRatio === '4:5' ? 'btn-primary' : 'btn-ghost'}">Card 4:5</button>
+              <button type="button" data-ratio="1:1" class="px-4 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${draftRatio === '1:1' ? 'btn-primary' : 'btn-ghost'}">Quadrada 1:1</button>
+              <button type="button" data-ratio="original" class="px-4 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${draftRatio === 'original' ? 'btn-primary' : 'btn-ghost'}">Original</button>
+            </div>
+
+            <!-- Área da prévia (arrastar para enquadrar) -->
+            <div class="flex justify-center">
+              <div id="ff-cover-preview-wrap" class="rounded-2xl overflow-hidden border relative flex items-center justify-center select-none touch-none ${draftUrl ? 'cursor-grab active:cursor-grabbing' : ''}" style="width: 240px; height: ${draftRatio === '4:5' ? '300px' : '240px'}; border-color: var(--border); background: var(--lavender);">
+                <img id="ff-cover-preview-img" draggable="false" src="${draftUrl}" alt="Prévia da capa" class="w-full h-full pointer-events-none ${draftRatio === 'original' ? 'object-contain' : 'object-cover'} ${draftUrl ? '' : 'hidden'}" style="object-position: ${draftX}% ${draftY}%; transform: scale(${draftScale}); transform-origin: ${draftX}% ${draftY}%;" />
+                <span id="ff-cover-empty" class="text-5xl font-black text-[#1e1b1e] opacity-40 ${draftUrl ? 'hidden' : ''}">${(target.name || 'A').charAt(0).toUpperCase()}</span>
+              </div>
+            </div>
+
+            <!-- Zoom (só aparece quando há imagem) -->
+            <div id="ff-cover-zoom-wrap" class="space-y-1.5 max-w-xs mx-auto ${draftUrl ? '' : 'hidden'}">
+              <div class="text-center text-xs font-bold">Zoom</div>
+              <input id="ff-cover-scale" type="range" min="1" max="3" step="0.05" value="${draftScale}" class="w-full accent-[#1e1b1e] cursor-pointer" />
+              <div class="text-center text-[11px]" style="color: var(--text-muted);">Arraste a foto para enquadrar.</div>
+            </div>
+
+            <!-- Origem da imagem / GIF -->
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <label class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer">
+                Trocar foto / GIF
+                <input id="ff-cover-file" type="file" accept="image/*,.gif" class="hidden" />
+              </label>
+              <button id="ff-cover-paste" type="button" class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer">Colar</button>
+              <button id="ff-cover-rm" type="button" class="btn-dark px-3.5 py-1.5 rounded-full text-xs cursor-pointer ${draftUrl ? '' : 'hidden'}">Remover</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="ff-cover-url" type="url" value="${(target.coverUrl && !target.coverUrl.startsWith('data:')) ? target.coverUrl.replace(/"/g, '&quot;') : ''}" placeholder="Cole o link da imagem ou GIF (opcional)" class="pill-input text-xs flex-1" />
+              <button id="ff-cover-fetch" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-bold shrink-0 cursor-pointer">Buscar</button>
+            </div>
+
+            <!-- Botões de ação no rodapé -->
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button id="ff-cover-use-crop" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer ${draftUrl ? '' : 'hidden'}">Usar foto cortada</button>
+              <button id="ff-cover-use-full" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs font-bold cursor-pointer ${draftUrl ? '' : 'hidden'}">Usar sem cortar</button>
+              <button id="ff-cover-cancel" type="button" class="btn-dark px-4 py-2 rounded-full text-xs cursor-pointer">Cancelar</button>
+            </div>
+          </div>
+        `);
+
+        const wrap = document.getElementById('ff-cover-preview-wrap');
+        const previewImg = document.getElementById('ff-cover-preview-img');
+        const previewEmpty = document.getElementById('ff-cover-empty');
+        const ratiosWrap = document.getElementById('ff-cover-ratios');
+        const zoomWrap = document.getElementById('ff-cover-zoom-wrap');
+        const useCropBtn = document.getElementById('ff-cover-use-crop');
+        const useFullBtn = document.getElementById('ff-cover-use-full');
+        const rmBtn = document.getElementById('ff-cover-rm');
+        const scaleInp = document.getElementById('ff-cover-scale');
+        const urlInp = document.getElementById('ff-cover-url');
+
+        const updatePreview = () => {
+          draftScale = Number(scaleInp.value || 1);
+          wrap.style.width = '240px';
+          wrap.style.height = draftRatio === '4:5' ? '300px' : '240px';
+          document.querySelectorAll('[data-ratio]').forEach(btn => {
+            const active = btn.dataset.ratio === draftRatio;
+            btn.className = `px-4 py-1.5 rounded-full text-xs font-bold border cursor-pointer ${active ? 'btn-primary' : 'btn-ghost'}`;
+          });
+          if (draftUrl) {
+            ratiosWrap.classList.remove('hidden');
+            zoomWrap.classList.remove('hidden');
+            useCropBtn.classList.remove('hidden');
+            useFullBtn.classList.remove('hidden');
+            rmBtn.classList.remove('hidden');
+            previewImg.src = draftUrl;
+            previewImg.classList.remove('hidden');
+            previewEmpty.classList.add('hidden');
+            wrap.classList.add('cursor-grab', 'active:cursor-grabbing');
+            previewImg.classList.toggle('object-contain', draftRatio === 'original');
+            previewImg.classList.toggle('object-cover', draftRatio !== 'original');
+            previewImg.style.objectPosition = `${draftX}% ${draftY}%`;
+            previewImg.style.transform = `scale(${draftScale})`;
+            previewImg.style.transformOrigin = `${draftX}% ${draftY}%`;
+          } else {
+            ratiosWrap.classList.add('hidden');
+            zoomWrap.classList.add('hidden');
+            useCropBtn.classList.add('hidden');
+            useFullBtn.classList.add('hidden');
+            rmBtn.classList.add('hidden');
+            previewImg.classList.add('hidden');
+            previewEmpty.classList.remove('hidden');
+            wrap.classList.remove('cursor-grab', 'active:cursor-grabbing');
+          }
+        };
+
+        // Proporção
+        document.querySelectorAll('[data-ratio]').forEach(btn => {
+          btn.onclick = () => { draftRatio = btn.dataset.ratio; updatePreview(); };
+        });
+
+        // Arrastar para enquadrar (mouse e toque/iOS)
+        let dragging = false, startX = 0, startY = 0, startPosX = 50, startPosY = 50;
+        wrap.onpointerdown = e => {
+          if (!draftUrl) return;
+          dragging = true;
+          startX = e.clientX; startY = e.clientY;
+          startPosX = draftX; startPosY = draftY;
+          try { wrap.setPointerCapture(e.pointerId); } catch {}
+        };
+        wrap.onpointermove = e => {
+          if (!dragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          draftX = Math.max(0, Math.min(100, startPosX - dx * 0.45));
+          draftY = Math.max(0, Math.min(100, startPosY - dy * 0.45));
+          updatePreview();
+        };
+        wrap.onpointerup = () => { dragging = false; };
+        wrap.onpointercancel = () => { dragging = false; };
+
+        scaleInp.oninput = updatePreview;
+
+        document.getElementById('ff-cover-file').onchange = ev => {
+          const file = ev.target?.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = r => { draftUrl = String(r.target?.result || ''); draftX = 50; draftY = 50; scaleInp.value = '1'; updatePreview(); };
+          reader.readAsDataURL(file);
+        };
+        document.getElementById('ff-cover-fetch').onclick = () => {
+          const val = urlInp.value.trim();
+          if (!val) { showToast('Cole um link de imagem ou GIF primeiro.'); return; }
+          draftUrl = val; draftX = 50; draftY = 50; scaleInp.value = '1'; updatePreview();
+        };
+        urlInp.oninput = ev => {
+          const val = ev.target.value.trim();
+          if (val) { draftUrl = val; updatePreview(); }
+        };
+        document.getElementById('ff-cover-paste').onclick = async () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.read) {
+              const items = await navigator.clipboard.read();
+              for (const item of items) {
+                const imgType = item.types.find(t => t.startsWith('image/'));
+                if (imgType) {
+                  const blob = await item.getType(imgType);
+                  const reader = new FileReader();
+                  reader.onload = r => { draftUrl = String(r.target?.result || ''); draftX = 50; draftY = 50; scaleInp.value = '1'; updatePreview(); showToast('Imagem colada!'); };
+                  reader.readAsDataURL(blob);
+                  return;
+                }
+              }
+            }
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              const txt = (await navigator.clipboard.readText()).trim();
+              if (txt && /^https?:\/\//i.test(txt)) {
+                urlInp.value = txt; draftUrl = txt; updatePreview(); showToast('Link colado!'); return;
+              }
+            }
+            showToast('Use Ctrl+V no campo de link ou "Trocar foto / GIF".');
+          } catch (err) {
+            showToast('Use Ctrl+V no campo de link ou "Trocar foto / GIF".');
+          }
+        };
+        rmBtn.onclick = () => {
+          draftUrl = '';
+          target.coverUrl = '';
+          target.coverScale = 1;
+          target.coverPosX = 50;
+          target.coverPosY = 50;
+          target.coverRatio = '1:1';
+          urlInp.value = '';
+          updatePreview();
+          saveState(); renderArquivos(container); showToast('Capa removida!');
+        };
+
+        const commitCover = (mode) => {
+          if (!draftUrl) { showToast('Escolha uma imagem/GIF ou cole um link.'); return; }
+          target.coverUrl = draftUrl;
+          target.coverScale = mode === 'full' ? 1 : draftScale;
+          target.coverPosX = mode === 'full' ? 50 : draftX;
+          target.coverPosY = mode === 'full' ? 50 : draftY;
+          target.coverRatio = mode === 'full' ? 'original' : draftRatio;
+          saveState(); closeModal(); renderArquivos(container); showToast('Capa atualizada!');
+        };
+        document.getElementById('ff-cover-use-crop').onclick = () => commitCover('crop');
+        document.getElementById('ff-cover-use-full').onclick = () => commitCover('full');
+        document.getElementById('ff-cover-cancel').onclick = closeModal;
+      });
+      container.querySelectorAll('[data-edit-ff]').forEach(b => b.onclick = () => {
+        const target = state.fileFolders.find(x => x.id === b.dataset.editFf);
+        if (!target) return;
+        openModal(`
+          <h3 class="font-bold text-lg mb-3">Renomear pasta</h3>
+          <form id="ff-ren-card-form" class="space-y-3">
+            <input id="ff-ren-card-name" required value="${target.name.replace(/"/g, '&quot;')}" placeholder="Novo nome da pasta" class="pill-input" />
+            <button type="submit" class="btn-primary w-full py-2 rounded-xl text-xs cursor-pointer">Salvar nome</button>
+          </form>
+        `);
+        document.getElementById('ff-ren-card-form').onsubmit = e => {
+          e.preventDefault();
+          const newName = document.getElementById('ff-ren-card-name').value.trim();
+          if (!newName) return;
+          target.name = newName;
+          saveState(); closeModal(); renderArquivos(container); showToast('Nome da pasta atualizado!');
+        };
       });
       container.querySelectorAll('[data-del-ff]').forEach(b => b.onclick = () => confirmAction('Apagar pasta?', () => { state.fileFolders = state.fileFolders.filter(x => x.id !== b.dataset.delFf); saveState(); renderArquivos(container); }));
     }
