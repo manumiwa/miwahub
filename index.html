@@ -10,24 +10,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --primary: #ff5ca1;
-      --secondary: #ffc2dc;
-      --accent: #e0f566;
-      --lavender: #c4b5fd;
-      --outer-bg: #160a12;
-      --panel-bg: #22101b;
-      --card-bg: #2b1523;
-      --text-main: #fff5f9;
-      --text-muted: #d6b6c7;
-      --border: #4d263e;
+      --primary: #f4d5df;
+      --secondary: #fde2c8;
+      --accent: #dcead9;
+      --lavender: #e5dcf5;
+      --sky: #dceaf7;
+      --outer-bg: #f6f2ef;
+      --panel-bg: #faf8f5;
+      --card-bg: #ffffff;
+      --text-main: #1e1b1e;
+      --text-muted: #78716c;
+      --border: #e7e5e4;
     }
     body.light-mode {
-      --outer-bg: #ffd6e8;
-      --panel-bg: #fff5f9;
+      --outer-bg: #faf8f5;
+      --panel-bg: #ffffff;
       --card-bg: #ffffff;
-      --text-main: #1e0e18;
-      --text-muted: #6b4358;
-      --border: #f0bfd4;
+      --text-main: #1e1b1e;
+      --text-muted: #78716c;
+      --border: #e7e5e4;
     }
     * { box-sizing: border-box; }
     body {
@@ -39,58 +40,58 @@
     }
     .panel-card-strong {
       background: var(--card-bg);
-      border: 2px solid var(--border);
+      border: 1px solid var(--border);
       border-radius: 1.25rem;
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+      box-shadow: 0 4px 20px rgba(30, 27, 30, 0.04);
     }
     .btn-primary {
       background: var(--primary);
-      color: #1e0e18;
-      font-weight: 800;
-      border: 2px solid #1e0e18;
-      box-shadow: 0 3px 0 #1e0e18;
-      transition: transform 0.1s ease;
-    }
-    .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #1e0e18; }
-    .btn-dark {
-      background: #1e0e18;
-      color: #fff5f9;
+      color: #1e1b1e;
       font-weight: 700;
-      border: 2px solid var(--border);
+      border: 1px solid #d9b4c2;
+      box-shadow: 0 2px 0 rgba(30, 27, 30, 0.08);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-dark {
+      background: #1e1b1e;
+      color: #faf8f5;
+      font-weight: 600;
+      border: 1px solid #1e1b1e;
     }
     .btn-ghost {
-      background: transparent;
+      background: #ffffff;
       color: var(--text-main);
       border: 1px solid var(--border);
     }
-    .btn-ghost:hover { background: rgba(255, 92, 161, 0.14); }
+    .btn-ghost:hover { background: var(--panel-bg); }
     .pill-input {
       width: 100%;
       background: var(--panel-bg);
       color: var(--text-main);
-      border: 2px solid var(--border);
+      border: 1px solid var(--border);
       border-radius: 0.75rem;
       padding: 0.55rem 0.85rem;
       font-size: 0.875rem;
       outline: none;
     }
-    .pill-input:focus { border-color: var(--primary); }
+    .pill-input:focus { border-color: #c99fb0; }
     .nav-btn {
       width: 100%;
       text-align: left;
       padding: 0.55rem 0.85rem;
       border-radius: 0.85rem;
       font-size: 0.8rem;
-      font-weight: 700;
-      color: #1e0e18;
+      font-weight: 600;
+      color: #1e1b1e;
       transition: all 0.12s ease;
       cursor: pointer;
     }
-    .nav-btn:hover { background: rgba(30, 14, 24, 0.12); }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.55); }
     .nav-btn.active {
-      background: #1e0e18;
-      color: #fff5f9;
-      box-shadow: 0 2px 0 rgba(255, 255, 255, 0.25);
+      background: #1e1b1e;
+      color: #faf8f5;
+      box-shadow: 0 2px 8px rgba(30, 27, 30, 0.12);
     }
     .striped-bar {
       background-image: repeating-linear-gradient(
@@ -103,7 +104,7 @@
     }
     @media print {
       aside, header, .no-print { display: none !important; }
-      body { background: #ffffff !important; color: #1e0e18 !important; }
+      body { background: #ffffff !important; color: #1e1b1e !important; }
       .print-sheet { box-shadow: none !important; border: none !important; }
     }
   </style>
@@ -111,33 +112,33 @@
 <body>
   <div class="min-h-screen flex flex-col md:flex-row">
     <!-- Barra Lateral -->
-    <aside class="w-full md:w-52 shrink-0 p-3 md:p-4 flex flex-col gap-3 border-b-2 md:border-b-0 md:border-r-2 border-[#1e0e18]" style="background: var(--primary);">
+    <aside class="w-full md:w-52 shrink-0 p-3 md:p-4 flex flex-col gap-3 border-b md:border-b-0 md:border-r border-[#e7e5e4]" style="background: var(--primary);">
       <div class="flex items-center gap-2.5 px-1">
-        <div id="studio-logo-box" class="w-9 h-9 rounded-xl border-2 border-[#1e0e18] flex items-center justify-center font-black text-base text-[#1e0e18] shrink-0 overflow-hidden" style="background: var(--accent);">M</div>
+        <div id="studio-logo-box" class="w-9 h-9 rounded-xl border border-[#e7e5e4] flex items-center justify-center font-extrabold text-base text-[#1e1b1e] shrink-0 overflow-hidden bg-white">M</div>
         <div class="min-w-0">
-          <div id="sidebar-studio-name" class="font-extrabold text-sm text-[#1e0e18] truncate">MiwaHub</div>
-          <div class="text-[10px] font-bold text-[#1e0e18]/75">Estúdio Criativo</div>
+          <div id="sidebar-studio-name" class="font-extrabold text-sm text-[#1e1b1e] truncate">MiwaHub</div>
+          <div class="text-[10px] font-semibold text-[#57534e]">Estúdio Criativo</div>
         </div>
       </div>
       <nav id="sidebar-nav" class="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0"></nav>
-      <button id="btn-collapse-sidebar" type="button" class="nav-btn mt-auto hidden md:block text-center border border-[#1e0e18]/30">
+      <button id="btn-collapse-sidebar" type="button" class="nav-btn mt-auto hidden md:block text-center border border-[#e7e5e4] bg-white/70">
         Recolher menu
       </button>
     </aside>
 
     <!-- Área Principal -->
     <div class="flex-1 flex flex-col min-w-0" style="background: var(--panel-bg);">
-      <header class="px-4 sm:px-6 py-3 border-b flex items-center justify-between gap-3" style="border-color: var(--border);">
+      <header class="px-4 sm:px-6 py-3 border-b flex items-center justify-between gap-3 bg-white/80 backdrop-blur-sm" style="border-color: var(--border);">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button id="btn-toggle-sidebar" type="button" title="Fechar / abrir menu" class="w-8 h-8 rounded-xl border-2 border-[#1e0e18] flex items-center justify-center font-extrabold text-sm cursor-pointer shrink-0" style="background: var(--primary); color: #1e0e18;">‹</button>
-          <span class="w-2.5 h-2.5 rounded-full" style="background: var(--primary);"></span>
+          <button id="btn-toggle-sidebar" type="button" title="Fechar / abrir menu" class="w-8 h-8 rounded-xl border border-[#e7e5e4] flex items-center justify-center font-bold text-sm cursor-pointer shrink-0" style="background: var(--primary); color: #1e1b1e;">‹</button>
+          <span class="w-2.5 h-2.5 rounded-full border border-[#e7e5e4]" style="background: var(--primary);"></span>
           <span id="header-studio-name" class="font-bold text-sm truncate">MiwaHub</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button id="btn-toggle-theme" type="button" class="text-xs font-bold px-3 py-1.5 rounded-full bg-[#1e0e18] text-white cursor-pointer">
+          <button id="btn-toggle-theme" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#1e1b1e] text-[#faf8f5] cursor-pointer">
             Modo claro
           </button>
-          <button id="btn-logout" type="button" class="text-xs font-bold px-3 py-1.5 rounded-full border border-[#1e0e18] bg-white/90 text-[#1e0e18] cursor-pointer">
+          <button id="btn-logout" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-[#e7e5e4] bg-white text-[#1e1b1e] cursor-pointer">
             Sair
           </button>
         </div>
@@ -270,10 +271,11 @@
       { id: 'outros', label: 'Outros' }
     ];
     const PRESET_THEMES = {
-      rosa: { primary: '#ff5ca1', secondary: '#ffc2dc', accent: '#e0f566', lavender: '#c4b5fd' },
-      amarelo: { primary: '#facc15', secondary: '#fef08a', accent: '#ff5ca1', lavender: '#c4b5fd' },
-      roxo: { primary: '#a855f7', secondary: '#e9d5ff', accent: '#e0f566', lavender: '#ffc2dc' },
-      azul: { primary: '#38bdf8', secondary: '#bae6fd', accent: '#e0f566', lavender: '#c4b5fd' }
+      angel: { primary: '#f4d5df', secondary: '#fde2c8', accent: '#dcead9', lavender: '#e5dcf5' },
+      rosa: { primary: '#f9c5d5', secondary: '#fce7f3', accent: '#e0f2fe', lavender: '#ede9fe' },
+      pessego: { primary: '#fde2c8', secondary: '#fef3c7', accent: '#dcfce7', lavender: '#fce7f3' },
+      lavanda: { primary: '#e5dcf5', secondary: '#f3e8ff', accent: '#e0f2fe', lavender: '#fde2c8' },
+      ceu: { primary: '#dceaf7', secondary: '#e0f2fe', accent: '#fef3c7', lavender: '#f4d5df' }
     };
     const NAV_ITEMS = [
       { id: 'painel', label: 'Painel' },
@@ -314,9 +316,9 @@
       return {
         settings: {
           studioName: 'MiwaHub',
-          darkMode: true,
+          darkMode: false,
           logoDataUrl: '',
-          colors: { ...PRESET_THEMES.rosa }
+          colors: { ...PRESET_THEMES.angel }
         },
         orders: [
           {
@@ -863,7 +865,69 @@
     }
 
     function renderFinanceiro(container) {
-      container.innerHTML = `<div class="space-y-4"><h1 class="text-2xl font-extrabold">Financeiro</h1><div class="grid grid-cols-2 sm:grid-cols-6 gap-3">${state.months.map(m => `<div class="panel-card-strong p-3 text-center"><div class="text-xs uppercase font-bold" style="color: var(--text-muted);">${m.key}</div><div class="font-extrabold text-sm mt-1">${formatBRL(m.value)}</div></div>`).join('')}</div></div>`;
+      const total = (state.months || []).reduce((acc, m) => acc + Number(m.value || 0), 0);
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h1 class="text-2xl font-extrabold">Financeiro</h1>
+              <p class="text-xs" style="color: var(--text-muted);">Clique em qualquer valor mensal para editar e salvar automaticamente.</p>
+            </div>
+            <div class="panel-card-strong px-4 py-2 text-xs font-extrabold">
+              Total do período: <span style="color: var(--accent);">${formatBRL(total)}</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            ${state.months.map(m => `
+              <div class="panel-card-strong p-3.5 space-y-2">
+                <div class="text-xs uppercase font-bold" style="color: var(--text-muted);">${m.key}</div>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  data-fin-key="${m.key}"
+                  value="${Number(m.value || 0)}"
+                  class="pill-input font-extrabold text-sm py-1.5 px-2.5"
+                />
+                <div class="text-[11px] font-semibold" style="color: var(--text-muted);">${formatBRL(m.value)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex gap-2">
+            <button id="fin-save" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">Salvar valores</button>
+            <button id="fin-zero" type="button" class="btn-dark px-4 py-2 rounded-full text-xs cursor-pointer">Zerar período</button>
+          </div>
+        </div>
+      `;
+      container.querySelectorAll('[data-fin-key]').forEach(inp => {
+        inp.onchange = () => {
+          const key = inp.dataset.finKey;
+          const val = Math.max(0, Number(inp.value || 0));
+          const target = state.months.find(x => x.key === key);
+          if (target) target.value = val;
+          saveState();
+          renderFinanceiro(container);
+        };
+      });
+      container.querySelector('#fin-save').onclick = () => {
+        container.querySelectorAll('[data-fin-key]').forEach(inp => {
+          const key = inp.dataset.finKey;
+          const val = Math.max(0, Number(inp.value || 0));
+          const target = state.months.find(x => x.key === key);
+          if (target) target.value = val;
+        });
+        saveState();
+        renderFinanceiro(container);
+        showToast('Valores do financeiro salvos!');
+      };
+      container.querySelector('#fin-zero').onclick = () => {
+        confirmAction('Zerar os valores de todos os meses?', () => {
+          state.months.forEach(m => { m.value = 0; });
+          saveState();
+          renderFinanceiro(container);
+          showToast('Valores zerados!');
+        });
+      };
     }
 
     function renderEntregas(container) {
@@ -1031,16 +1095,85 @@
     }
 
     function renderPersonalizar(container) {
+      const c = (state.settings && state.settings.colors) || PRESET_THEMES.angel;
       container.innerHTML = `
-        <div class="panel-card-strong p-6 space-y-4 max-w-xl">
-          <h1 class="text-2xl font-extrabold">Personalizar Plataforma</h1>
-          <input id="pz-name" value="${state.settings.studioName}" class="pill-input" />
-          <div class="flex flex-wrap gap-2">${Object.keys(PRESET_THEMES).map(k => `<button type="button" data-th="${k}" class="btn-dark px-4 py-2 rounded-full text-xs capitalize cursor-pointer">${k}</button>`).join('')}</div>
-          <button id="pz-save" type="button" class="btn-primary px-5 py-2.5 rounded-full text-xs cursor-pointer">Salvar</button>
+        <div class="panel-card-strong p-6 space-y-5 max-w-2xl">
+          <div>
+            <h1 class="text-2xl font-extrabold">Personalizar Plataforma</h1>
+            <p class="text-xs mt-1" style="color: var(--text-muted);">Paleta suave inspirada em <em>sleep my angel</em>, com liberdade para ajustar cada cor.</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold block">Nome do estúdio</label>
+            <input id="pz-name" value="${state.settings.studioName}" class="pill-input" />
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs font-bold block">Paletas prontas</label>
+            <div class="flex flex-wrap gap-2">
+              ${Object.entries(PRESET_THEMES).map(([k, pal]) => `
+                <button type="button" data-th="${k}" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-semibold capitalize cursor-pointer flex items-center gap-2">
+                  <span class="flex -space-x-1">
+                    <span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${pal.primary}"></span>
+                    <span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${pal.secondary}"></span>
+                    <span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${pal.accent}"></span>
+                  </span>
+                  ${k}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <label class="p-3 rounded-xl border text-xs font-semibold flex flex-col gap-2" style="border-color: var(--border); background: var(--panel-bg);">
+              <span>Principal</span>
+              <input id="pz-primary" type="color" value="${c.primary}" class="w-full h-9 rounded-lg cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="p-3 rounded-xl border text-xs font-semibold flex flex-col gap-2" style="border-color: var(--border); background: var(--panel-bg);">
+              <span>Secundária</span>
+              <input id="pz-secondary" type="color" value="${c.secondary}" class="w-full h-9 rounded-lg cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="p-3 rounded-xl border text-xs font-semibold flex flex-col gap-2" style="border-color: var(--border); background: var(--panel-bg);">
+              <span>Destaque</span>
+              <input id="pz-accent" type="color" value="${c.accent}" class="w-full h-9 rounded-lg cursor-pointer bg-transparent border-0" />
+            </label>
+            <label class="p-3 rounded-xl border text-xs font-semibold flex flex-col gap-2" style="border-color: var(--border); background: var(--panel-bg);">
+              <span>Lavanda</span>
+              <input id="pz-lavender" type="color" value="${c.lavender}" class="w-full h-9 rounded-lg cursor-pointer bg-transparent border-0" />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button id="pz-save" type="button" class="btn-primary px-5 py-2.5 rounded-full text-xs cursor-pointer">Salvar alterações</button>
+            <button id="pz-reset" type="button" class="btn-dark px-4 py-2.5 rounded-full text-xs cursor-pointer">Restaurar Angel</button>
+          </div>
         </div>
       `;
-      container.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { state.settings.colors = { ...PRESET_THEMES[b.dataset.th] }; saveState(); applyTheme(); showToast('Tema aplicado!'); });
-      container.querySelector('#pz-save').onclick = () => { state.settings.studioName = document.getElementById('pz-name').value.trim() || 'MiwaHub'; saveState(); applyTheme(); showToast('Salvo!'); };
+      container.querySelectorAll('[data-th]').forEach(b => b.onclick = () => {
+        state.settings.colors = { ...PRESET_THEMES[b.dataset.th] };
+        saveState(); applyTheme(); renderPersonalizar(container); showToast('Paleta aplicada!');
+      });
+      const syncPickers = () => {
+        state.settings.colors = {
+          primary: container.querySelector('#pz-primary').value,
+          secondary: container.querySelector('#pz-secondary').value,
+          accent: container.querySelector('#pz-accent').value,
+          lavender: container.querySelector('#pz-lavender').value
+        };
+        saveState(); applyTheme();
+      };
+      ['#pz-primary', '#pz-secondary', '#pz-accent', '#pz-lavender'].forEach(sel => {
+        container.querySelector(sel).oninput = syncPickers;
+      });
+      container.querySelector('#pz-save').onclick = () => {
+        state.settings.studioName = document.getElementById('pz-name').value.trim() || 'MiwaHub';
+        syncPickers();
+        showToast('Personalização salva!');
+      };
+      container.querySelector('#pz-reset').onclick = () => {
+        state.settings.colors = { ...PRESET_THEMES.angel };
+        saveState(); applyTheme(); renderPersonalizar(container); showToast('Restaurado para Angel!');
+      };
     }
 
     function renderConfiguracoes(container) {
