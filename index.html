@@ -471,12 +471,12 @@
       { id: 'entregue', label: 'Entregue' }
     ];
     const DELIVERY_TYPES = [
-      { id: 'Overlay', label: 'Overlay', specs: 'Tela de chat, tela de jogo, painéis de transição · 1920x1080px, PNG transparente ou WebM', checklist: ['Tela de chat (Just Chatting)', 'Tela de jogo (Gameplay 16:9)', 'Painéis de transição (Início, Pausa, Fim)', 'Exportação PNG transparente / WebM'] },
-      { id: 'Badge', label: 'Badge', specs: 'Selo de assinante para o chat · PNG em 18, 36 e 72 px', checklist: ['Selo de assinante (Nível 1 - Base)', 'Variações de níveis (2m, 3m, 6m, 1 ano)', 'Teste 18, 36 e 72 px (chat claro e escuro)'] },
-      { id: 'Logo', label: 'Logo', specs: 'Avatar/identidade do canal · SVG, PNG e paleta de cores', checklist: ['Logo principal (PNG transparente)', 'Avatar/ícone do canal', 'Variações de identidade', 'Arquivo vetorial SVG e paleta de cores'] },
-      { id: 'Widget de chat', label: 'Widget de chat', specs: 'Design da caixa de mensagens · Arte e CSS para OBS/StreamElements', checklist: ['Design da caixa de mensagens (Viewer)', 'Destaque Moderador / VIP / Inscrito', 'Prévia animada', 'Código CSS para OBS/StreamElements'] },
-      { id: 'Schedule', label: 'Schedule', specs: 'Cronograma/agenda de streams · Arte pronta e versão editável', checklist: ['Cronograma semanal (Seg a Dom)', 'Espaço para arte/render', 'Arte pronta (PNG)', 'Versão editável (PSD/Canva)'] },
-      { id: 'Debut Slides', label: 'Debut Slides', specs: 'Slides de apresentação/estreia · 16:9, PNG e arquivo editável', checklist: ['Slide de apresentação / estreia', 'Lore e informações do personagem', 'Metas, redes sociais e agenda', 'Exportação 16:9 (PNG + arquivo editável)'] }
+      { id: 'Overlay', label: 'Overlay', color: '#f4d5df', specs: 'Tela de chat, tela de jogo, painéis de transição · 1920x1080px, PNG transparente ou WebM', checklist: ['Tela de chat (Just Chatting)', 'Tela de jogo (Gameplay 16:9)', 'Painéis de transição (Início, Pausa, Fim)', 'Exportação PNG transparente / WebM'] },
+      { id: 'Badge', label: 'Badge', color: '#fde2c8', specs: 'Selo de assinante para o chat · PNG em 18, 36 e 72 px', checklist: ['Selo de assinante (Nível 1 - Base)', 'Variações de níveis (2m, 3m, 6m, 1 ano)', 'Teste 18, 36 e 72 px (chat claro e escuro)'] },
+      { id: 'Logo', label: 'Logo', color: '#e5dcf5', specs: 'Avatar/identidade do canal · SVG, PNG e paleta de cores', checklist: ['Logo principal (PNG transparente)', 'Avatar/ícone do canal', 'Variações de identidade', 'Arquivo vetorial SVG e paleta de cores'] },
+      { id: 'Widget de chat', label: 'Widget de chat', color: '#dceaf7', specs: 'Design da caixa de mensagens · Arte e CSS para OBS/StreamElements', checklist: ['Design da caixa de mensagens (Viewer)', 'Destaque Moderador / VIP / Inscrito', 'Prévia animada', 'Código CSS para OBS/StreamElements'] },
+      { id: 'Schedule', label: 'Schedule', color: '#dcead9', specs: 'Cronograma/agenda de streams · Arte pronta e versão editável', checklist: ['Cronograma semanal (Seg a Dom)', 'Espaço para arte/render', 'Arte pronta (PNG)', 'Versão editável (PSD/Canva)'] },
+      { id: 'Debut Slides', label: 'Debut Slides', color: '#fef3c7', specs: 'Slides de apresentação/estreia · 16:9, PNG e arquivo editável', checklist: ['Slide de apresentação / estreia', 'Lore e informações do personagem', 'Metas, redes sociais e agenda', 'Exportação 16:9 (PNG + arquivo editável)'] }
     ];
     const PRESET_THEMES = {
       angel: { primary: '#f4d5df', secondary: '#fde2c8', accent: '#dcead9', lavender: '#e5dcf5' },
@@ -503,7 +503,14 @@
     ];
 
     function getDeliveryTemplate(typeName) {
-      return DELIVERY_TYPES.find(t => t.id === typeName) || DELIVERY_TYPES[0];
+      const list = Array.isArray(state?.deliveryTypes) && state.deliveryTypes.length ? state.deliveryTypes : DELIVERY_TYPES;
+      return list.find(t => t.id === typeName || t.label === typeName)
+        || DELIVERY_TYPES.find(t => t.id === typeName || t.label === typeName)
+        || DELIVERY_TYPES[0];
+    }
+    function getDeliveryColor(typeName) {
+      const tpl = getDeliveryTemplate(typeName);
+      return (tpl && tpl.color) || '#e5dcf5';
     }
     function generateToken(length = 24) {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -699,7 +706,48 @@
         if (!silent) showToast('Sincronizado na nuvem!');
         return true;
       } catch (e) {
-        if (!silent) showToast('Falha ao enviar para a nuvem.');
+        if (!silent) showToast(`Falha ao enviar: ${e.message || 'verifique URL/Key'}`);
+        return false;
+      } finally {
+        isSyncing = false;
+      }
+    }
+    async function pullCloudState(silent = true) {
+      const cfg = getSyncConfig();
+      if (!cfg.enabled || !cfg.url || !cfg.anonKey || isSyncing) return false;
+      isSyncing = true;
+      try {
+        const res = await fetch(`${cfg.url}/rest/v1/miwahub_workspaces?id=eq.${encodeURIComponent(cfg.workspaceId)}&select=payload,updated_at`, {
+          headers: { 'apikey': cfg.anonKey, 'Authorization': `Bearer ${cfg.anonKey}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+          const remote = rows[0].payload;
+          const keepKey = cfg.anonKey;
+          const def = createDefaultData();
+          state = {
+            ...def, ...remote,
+            settings: {
+              ...def.settings, ...(remote.settings || {}),
+              colors: { ...def.settings.colors, ...((remote.settings && remote.settings.colors) || {}) },
+              sync: {
+                ...def.settings.sync, ...((remote.settings && remote.settings.sync) || {}),
+                enabled: true, url: cfg.url, anonKey: keepKey, workspaceId: cfg.workspaceId,
+                lastSyncAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+              }
+            },
+            contractDraft: { ...def.contractDraft, ...(remote.contractDraft || {}) }
+          };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          render();
+          if (!silent) showToast('Dados baixados do iOS/PC!');
+          return true;
+        }
+        if (!silent) showToast('Nenhum dado remoto encontrado ainda.');
+        return false;
+      } catch (e) {
+        if (!silent) showToast(`Falha ao baixar: ${e.message || 'verifique URL/Key'}`);
         return false;
       } finally {
         isSyncing = false;
@@ -753,7 +801,11 @@
       syncTimer = setTimeout(() => { pushCloudState(true); }, 900);
     }
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Armazenamento local cheio! Remova arquivos grandes ou use a nuvem.');
+      }
       scheduleCloudPush();
     }
     function pushStudioUndo() {
@@ -977,7 +1029,7 @@
           const val = t.id || t.label;
           if (val && !seen.has(val)) {
             seen.add(val);
-            allTypes.push({ id: val, label: t.label || val });
+            allTypes.push({ id: val, label: t.label || val, color: t.color || getDeliveryColor(val) });
           }
         });
         const initialSelected = Array.isArray(o.deliveryTypes) && o.deliveryTypes.length
@@ -1017,7 +1069,8 @@
                 <div id="oe-types-wrap" class="flex flex-wrap gap-1.5 p-2 rounded-xl border" style="border-color: var(--border); background: var(--panel-bg);">
                   ${allTypes.map(t => {
                     const active = selectedTypes.includes(t.id);
-                    return `<button type="button" data-oe-type="${String(t.id).replace(/"/g, '&quot;')}" class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition ${active ? 'bg-[#1e1b1e] text-white border-[#1e1b1e]' : 'bg-white text-[#1e1b1e] border-[#e7e5e4]'}">${active ? '✓ ' : ''}${t.label}</button>`;
+                    const dotColor = t.color || '#e5dcf5';
+                    return `<button type="button" data-oe-type="${String(t.id).replace(/"/g, '&quot;')}" class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition inline-flex items-center gap-1.5 ${active ? 'bg-[#1e1b1e] text-white border-[#1e1b1e]' : 'bg-white text-[#1e1b1e] border-[#e7e5e4]'}"><span class="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${dotColor};"></span><span>${active ? '✓ ' : ''}${t.label}</span></button>`;
                   }).join('')}
                 </div>
               </div>
@@ -1058,8 +1111,9 @@
             const active = selectedTypes.includes(val);
             const labelObj = allTypes.find(x => x.id === val);
             const label = labelObj ? labelObj.label : val;
-            btn.className = `px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition ${active ? 'bg-[#1e1b1e] text-white border-[#1e1b1e]' : 'bg-white text-[#1e1b1e] border-[#e7e5e4]'}`;
-            btn.textContent = `${active ? '✓ ' : ''}${label}`;
+            const dotColor = (labelObj && labelObj.color) || getDeliveryColor(val);
+            btn.className = `px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition inline-flex items-center gap-1.5 ${active ? 'bg-[#1e1b1e] text-white border-[#1e1b1e]' : 'bg-white text-[#1e1b1e] border-[#e7e5e4]'}`;
+            btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${dotColor};"></span><span>${active ? '✓ ' : ''}${label}</span>`;
           });
         };
         document.querySelectorAll('[data-oe-type]').forEach(btn => {
@@ -1167,37 +1221,78 @@
             ${ORDER_STAGES.map(st => `<button type="button" data-ost="${st.id}" class="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${orderStageFilter === st.id ? 'btn-primary' : 'btn-dark'}">${stageLabels[st.id] || st.label}</button>`).join('')}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${list.map(o => `
-              <article class="panel-card-strong p-5 flex flex-col gap-3">
-                <div class="flex justify-between items-start gap-2">
+            ${list.map(o => {
+              const orderTypes = Array.isArray(o.deliveryTypes) && o.deliveryTypes.length
+                ? o.deliveryTypes
+                : String(o.deliveryType || '').split(',').map(s => s.trim()).filter(Boolean);
+              const primaryTypeColor = orderTypes.length ? getDeliveryColor(orderTypes[0]) : 'var(--primary)';
+              return `
+              <article draggable="true" data-ord-card="${o.id}" class="panel-card-strong p-5 flex flex-col gap-3 relative overflow-hidden cursor-grab active:cursor-grabbing transition">
+                <div class="h-1.5 w-full absolute top-0 left-0" style="background:${primaryTypeColor};"></div>
+                <div class="flex justify-between items-start gap-2 pt-0.5">
                   <div class="min-w-0">
-                    <span class="text-[10px] opacity-70">${o.code}</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] opacity-70">${o.code}</span>
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full text-[#1e1b1e]" style="background: var(--secondary);">${stageLabels[o.stage] || o.stage}</span>
+                    </div>
                     <h3 class="font-extrabold text-lg truncate">${o.title || o.clientCompany || o.clientName}</h3>
-                    <p class="text-xs truncate" style="color: var(--text-muted);">${o.clientName}${o.clientCompany ? ` · ${o.clientCompany}` : ''} · ${o.deliveryType}</p>
+                    <p class="text-xs truncate" style="color: var(--text-muted);">${o.clientName}${o.clientCompany ? ` · ${o.clientCompany}` : ''}</p>
+                    <div class="flex flex-wrap gap-1 mt-1.5">
+                      ${orderTypes.map(dtName => `
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-black/15 text-[#1e1b1e]" style="background:${getDeliveryColor(dtName)};">
+                          <span class="w-1.5 h-1.5 rounded-full bg-black/25 shrink-0"></span>
+                          ${dtName}
+                        </span>
+                      `).join('')}
+                    </div>
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-full" style="background: var(--secondary); color: #1e1b1e;">${stageLabels[o.stage] || o.stage}</span>
-                    <div class="relative">
-                      <button type="button" data-ord-menu-btn="${o.id}" title="Ações do pedido" class="w-7 h-7 rounded-full hover:bg-black/10 flex items-center justify-center font-extrabold text-sm cursor-pointer">⋯</button>
-                      <div data-ord-menu="${o.id}" class="hidden absolute right-0 top-8 w-36 rounded-2xl border bg-white p-1.5 shadow-xl z-20 space-y-0.5" style="border-color: var(--border);">
-                        <button type="button" data-ord-edit="${o.id}" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-black/5 cursor-pointer text-[#1e1b1e]">Editar pedido</button>
-                        <button type="button" data-ord-del="${o.id}" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-black/5 cursor-pointer text-red-600">Excluir</button>
-                      </div>
+                  <div class="relative shrink-0">
+                    <button type="button" data-ord-menu-btn="${o.id}" title="Mais opções" class="w-7 h-7 rounded-full hover:bg-black/10 flex items-center justify-center font-extrabold text-sm cursor-pointer">⋯</button>
+                    <div data-ord-menu="${o.id}" class="hidden absolute right-0 top-8 w-36 rounded-2xl border bg-white p-1.5 shadow-xl z-30 space-y-0.5" style="border-color: var(--border);">
+                      <button type="button" data-edit-ord="${o.id}" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-black/5 cursor-pointer text-[#1e1b1e]">Editar</button>
+                      <button type="button" data-del-ord="${o.id}" class="w-full text-left px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-black/5 cursor-pointer text-red-600">Excluir</button>
                     </div>
                   </div>
                 </div>
                 ${o.briefingAnswers ? `<p class="text-xs line-clamp-2" style="color: var(--text-muted);">${o.briefingAnswers}</p>` : ''}
                 <div class="flex justify-between text-xs"><span>Prazo: ${o.dueDate}</span><strong>${formatBRL(o.priceTotal)}</strong></div>
                 <div class="flex gap-2 mt-auto">
-                  <button type="button" data-open-ord="${o.id}" class="btn-primary w-full py-2 rounded-full text-xs cursor-pointer">Abrir pedido</button>
+                  <button type="button" data-edit-ord="${o.id}" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer shrink-0">Editar</button>
+                  <button type="button" data-open-ord="${o.id}" class="btn-primary flex-1 py-2 rounded-full text-xs cursor-pointer">Abrir pedido</button>
                 </div>
               </article>
-            `).join('')}
+            `;
+            }).join('') || `<div class="panel-card-strong p-6 text-xs col-span-full" style="color: var(--text-muted);">Nenhum pedido nesta etapa.</div>`}
           </div>
         </div>
       `;
-      container.querySelectorAll('[data-ost]').forEach(b => b.onclick = () => { orderStageFilter = b.dataset.ost; renderPedidos(container); });
-      container.querySelectorAll('[data-open-ord]').forEach(b => b.onclick = () => { selectedOrderId = b.dataset.openOrd; renderPedidos(container); });
+
+      const newOrderBtn = container.querySelector('#btn-new-order');
+      if (newOrderBtn) newOrderBtn.onclick = () => openOrderEditor(null);
+
+      container.querySelectorAll('[data-ost]').forEach(btn => {
+        btn.onclick = () => {
+          orderStageFilter = btn.dataset.ost;
+          renderPedidos(container);
+        };
+      });
+
+      container.querySelectorAll('[data-open-ord]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          selectedOrderId = btn.dataset.openOrd;
+          renderPedidos(container);
+        };
+      });
+
+      container.querySelectorAll('[data-edit-ord]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const ord = state.orders.find(x => x.id === btn.dataset.editOrd);
+          if (ord) openOrderEditor(ord);
+        };
+      });
+
       container.querySelectorAll('[data-ord-menu-btn]').forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
@@ -1208,122 +1303,147 @@
           });
         };
       });
-      container.querySelectorAll('[data-ord-edit]').forEach(btn => {
+
+      container.querySelectorAll('[data-del-ord]').forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
-          const ord = state.orders.find(x => x.id === btn.dataset.ordEdit);
-          if (ord) openOrderEditor(ord);
-        };
-      });
-      container.querySelectorAll('[data-ord-del]').forEach(btn => {
-        btn.onclick = e => {
-          e.stopPropagation();
-          const ord = state.orders.find(x => x.id === btn.dataset.ordDel);
+          const ord = state.orders.find(x => x.id === btn.dataset.delOrd);
           if (!ord) return;
           confirmAction(`Excluir o pedido "${ord.title || ord.clientCompany || ord.clientName}"?`, () => {
             pushStudioUndo();
             state.orders = state.orders.filter(x => x.id !== ord.id);
-            if (selectedOrderId === ord.id) selectedOrderId = null;
             saveState();
             renderPedidos(container);
             showToast('Pedido excluído!');
           });
         };
       });
-      const newOrderBtn = container.querySelector('#btn-new-order');
-      if (newOrderBtn) {
-        newOrderBtn.onclick = () => openOrderEditor(null);
-      }
-    }
 
-    function renderOrderDetail(container, o) {
-      const tpl = getDeliveryTemplate(o.deliveryType);
-      container.innerHTML = `
-        <div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <button id="back-ord" type="button" class="btn-dark px-3.5 py-2 rounded-full text-xs cursor-pointer">← Voltar</button>
-            <div class="flex items-center gap-2">
-              <h1 class="text-xl font-extrabold">${o.title || o.clientCompany || o.clientName} · ${o.deliveryType}</h1>
-              <button id="ord-detail-edit" type="button" class="btn-primary px-3.5 py-2 rounded-full text-xs cursor-pointer">Editar</button>
-            </div>
-          </div>
-          <div class="panel-card-strong p-5 space-y-3">
-            <div class="text-xs font-mono opacity-80">${o.specsNotes || tpl.specs}</div>
-            <div class="space-y-2">
-              ${(o.checklist || []).map(item => `
-                <label class="flex items-center gap-2 text-xs p-2 rounded-lg border" style="border-color: var(--border);">
-                  <input type="checkbox" data-ck="${item.id}" ${item.done ? 'checked' : ''} class="accent-[#1e1b1e]" />
-                  <span class="${item.done ? 'line-through opacity-55' : ''}">${item.text}</span>
-                </label>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-      container.querySelector('#back-ord').onclick = () => { selectedOrderId = null; renderPedidos(container); };
-      const detailEditBtn = container.querySelector('#ord-detail-edit');
-      if (detailEditBtn) {
-        detailEditBtn.onclick = () => {
-          selectedOrderId = null;
-          renderPedidos(container);
-          const editTrigger = container.querySelector(`[data-ord-edit="${o.id}"]`);
-          if (editTrigger) editTrigger.click();
+      const moveOrderById = (fromId, toId) => {
+        if (!fromId || !toId || fromId === toId) return;
+        const fromIdx = state.orders.findIndex(x => x.id === fromId);
+        const toIdx = state.orders.findIndex(x => x.id === toId);
+        if (fromIdx === -1 || toIdx === -1) return;
+        pushStudioUndo();
+        const [moved] = state.orders.splice(fromIdx, 1);
+        state.orders.splice(toIdx, 0, moved);
+        saveState();
+        renderPedidos(container);
+        showToast('Ordem dos pedidos atualizada!');
+      };
+
+      let draggedOrderId = null;
+      container.querySelectorAll('[data-ord-card]').forEach(card => {
+        const id = card.dataset.ordCard;
+        card.ondragstart = e => {
+          if (e.target.closest('button, a, input, select, textarea')) { e.preventDefault(); return; }
+          draggedOrderId = id;
+          card.classList.add('opacity-60');
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/miwahub-ord', id); } catch {}
         };
-      }
-      container.querySelectorAll('[data-ck]').forEach(chk => chk.onchange = () => {
-        const it = o.checklist.find(x => x.id === chk.dataset.ck);
-        if (it) it.done = chk.checked;
-        saveState(); renderOrderDetail(container, o);
+        card.ondragend = () => {
+          draggedOrderId = null;
+          card.classList.remove('opacity-60');
+          container.querySelectorAll('[data-ord-card]').forEach(c => { c.style.outline = ''; });
+        };
+        card.ondragover = e => {
+          e.preventDefault();
+          card.style.outline = '2px dashed #1e1b1e';
+        };
+        card.ondragleave = () => { card.style.outline = ''; };
+        card.ondrop = e => {
+          e.preventDefault();
+          card.style.outline = '';
+          let fromId = draggedOrderId;
+          try { const dt = e.dataTransfer.getData('text/miwahub-ord'); if (dt) fromId = dt; } catch {}
+          moveOrderById(fromId, id);
+        };
       });
     }
 
-    function renderMeuDia(container) {
-      const now = new Date();
-      const dayOfWeek = now.getDay(); // 0 = Dom, 1 = Seg, ...
-      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
-      const getDayDateLabel = (idx) => {
-        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
-        const dayNum = String(d.getDate()).padStart(2, '0');
-        const monthShort = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
-        return `${dayNum}/${monthShort}`;
-      };
-
+    function renderOrderDetail(container, ord) {
+      const orderTypes = Array.isArray(ord.deliveryTypes) && ord.deliveryTypes.length
+        ? ord.deliveryTypes
+        : String(ord.deliveryType || '').split(',').map(s => s.trim()).filter(Boolean);
       container.innerHTML = `
         <div class="space-y-4">
-          <div><h1 class="text-2xl font-extrabold">Meu <span style="color: var(--primary);">Dia</span></h1><p class="text-xs" style="color: var(--text-muted);">Visão semanal horizontal — arraste os itens para trocar de dia ou reordenar.</p></div>
-          <div class="flex gap-3 overflow-x-auto pb-3 items-stretch">
-            ${DAYS.map((day, idx) => {
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button id="ord-back-btn" type="button" class="btn-dark px-3.5 py-2 rounded-full text-xs cursor-pointer">‹ Pedidos</button>
+              <div class="min-w-0">
+                <div class="text-[10px] opacity-70">${ord.code}</div>
+                <h1 class="text-xl sm:text-2xl font-extrabold truncate">${ord.title || ord.clientCompany || ord.clientName}</h1>
+              </div>
+            </div>
+            <button id="ord-detail-del" type="button" class="btn-dark px-3.5 py-2 rounded-full text-xs cursor-pointer text-red-300">Excluir</button>
+          </div>
+          <div class="panel-card-strong p-5 space-y-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${orderTypes.map(dtName => `
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full border border-black/15 text-[#1e1b1e]" style="background:${getDeliveryColor(dtName)};">${dtName}</span>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-3 rounded-xl border" style="border-color: var(--border); background: var(--panel-bg);">
+                <div class="opacity-70">Cliente</div>
+                <div class="font-bold mt-0.5">${ord.clientName}${ord.clientCompany ? ` · ${ord.clientCompany}` : ''}</div>
+              </div>
+              <div class="p-3 rounded-xl border" style="border-color: var(--border); background: var(--panel-bg);">
+                <div class="opacity-70">Prazo</div>
+                <div class="font-bold mt-0.5">${ord.dueDate}</div>
+              </div>
+              <div class="p-3 rounded-xl border" style="border-color: var(--border); background: var(--panel-bg);">
+                <div class="opacity-70">Valor</div>
+                <div class="font-bold mt-0.5">${formatBRL(ord.priceTotal)}</div>
+              </div>
+            </div>
+            ${ord.briefingAnswers ? `<div class="text-xs leading-relaxed p-3 rounded-xl border" style="border-color: var(--border); background: var(--panel-bg);">${ord.briefingAnswers}</div>` : ''}
+          </div>
+        </div>
+      `;
+      container.querySelector('#ord-back-btn').onclick = () => { selectedOrderId = null; renderPedidos(container); };
+      container.querySelector('#ord-detail-del').onclick = () => {
+        confirmAction(`Excluir o pedido "${ord.title || ord.clientCompany || ord.clientName}"?`, () => {
+          pushStudioUndo();
+          state.orders = state.orders.filter(x => x.id !== ord.id);
+          selectedOrderId = null;
+          saveState();
+          renderPedidos(container);
+          showToast('Pedido excluído!');
+        });
+      };
+    }
+
+    function renderMeuDia(container) {
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h1 class="text-2xl font-extrabold">Meu Dia</h1>
+            <p class="text-xs" style="color: var(--text-muted);">Arraste as tarefas entre os dias para reorganizar.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${DAYS.map(day => {
               const list = state.tasks.filter(t => t.day === day);
-              const dateLabel = getDayDateLabel(idx);
               return `
-                <div data-day-col="${day}" class="panel-card-strong p-3.5 flex flex-col gap-2.5 min-w-[225px] w-[225px] shrink-0 transition">
-                  <div class="flex justify-between items-center pb-2 border-b border-dashed" style="border-color: var(--border);">
-                    <div class="flex items-baseline gap-1.5">
-                      <span class="font-extrabold text-xs uppercase">${day}</span>
-                      <span class="text-[11px] font-semibold lowercase" style="color: var(--text-muted);">${dateLabel}</span>
-                    </div>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--secondary); color: #1e1b1e;">${list.length}</span>
-                  </div>
-                  <div class="space-y-2 flex-1">
+                <div data-day-col="${day}" class="panel-card-strong p-4 space-y-2.5">
+                  <div class="font-extrabold text-xs uppercase pb-1 border-b" style="border-color: var(--border);">${day} (${list.length})</div>
+                  <div class="space-y-1.5">
                     ${list.map(t => `
-                      <div draggable="true" data-task-card="${t.id}" data-task-day="${day}" class="p-2 rounded-xl border text-xs flex justify-between items-start gap-2 relative cursor-grab active:cursor-grabbing" style="border-color: var(--border);">
-                        <label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
-                          <input type="checkbox" data-tt="${t.id}" ${t.done ? 'checked' : ''} class="accent-[#1e1b1e] mt-0.5 shrink-0" />
-                          <span class="break-words ${t.done ? 'line-through opacity-55' : ''}">${t.title}</span>
-                        </label>
+                      <div draggable="true" data-task-card="${t.id}" data-task-id="${t.id}" data-task-day="${day}" class="p-2 rounded-xl border flex items-center gap-2 text-xs cursor-grab active:cursor-grabbing relative" style="border-color: var(--border); background: var(--panel-bg);">
+                        <input type="checkbox" data-tt="${t.id}" ${t.done ? 'checked' : ''} class="accent-[#1e1b1e]" />
+                        <span class="flex-1 truncate ${t.done ? 'line-through opacity-55' : ''}">${t.title}</span>
                         <div class="relative shrink-0">
-                          <button type="button" data-task-menu-btn="${t.id}" title="Mais opções" class="w-6 h-6 rounded-full hover:bg-black/10 flex items-center justify-center font-extrabold text-xs cursor-pointer">⋯</button>
+                          <button type="button" data-task-menu-btn="${t.id}" class="w-6 h-6 rounded-full hover:bg-black/10 flex items-center justify-center font-bold cursor-pointer">⋯</button>
                           <div data-task-menu="${t.id}" class="hidden absolute right-0 top-7 w-28 rounded-xl border bg-white p-1 shadow-xl z-20 space-y-0.5" style="border-color: var(--border);">
-                            <button type="button" data-et="${t.id}" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer">Editar</button>
-                            <button type="button" data-dt="${t.id}" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer text-red-500">Excluir</button>
+                            <button type="button" data-et="${t.id}" class="w-full text-left px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer text-[#1e1b1e]">Editar</button>
+                            <button type="button" data-dt="${t.id}" class="w-full text-left px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer text-red-500">Excluir</button>
                           </div>
                         </div>
                       </div>
                     `).join('')}
                   </div>
-                  <form data-df="${day}" class="flex gap-1.5 pt-2 border-t border-dashed" style="border-color: var(--border);">
-                    <input name="title" required placeholder="+ Tópico..." class="pill-input text-xs py-1.5 px-2.5" />
+                  <form data-df="${day}" class="flex gap-1.5 pt-1">
+                    <input name="title" placeholder="+ Tarefa" class="pill-input text-xs py-1.5 px-2.5" />
                     <button type="submit" class="btn-primary px-2.5 rounded-xl text-xs cursor-pointer">+</button>
                   </form>
                 </div>
@@ -1444,69 +1564,279 @@
 
     function renderProjetos(container) {
       const list = Array.isArray(state.projects) ? state.projects : [];
+      const baseTypes = Array.isArray(state.deliveryTypes) && state.deliveryTypes.length
+        ? state.deliveryTypes
+        : DELIVERY_TYPES;
+      const seenTypes = new Set();
+      const allServiceTypes = [];
+      [...baseTypes, ...DELIVERY_TYPES].forEach(t => {
+        const val = t.id || t.label;
+        if (val && !seenTypes.has(val)) {
+          seenTypes.add(val);
+          allServiceTypes.push({ id: val, label: t.label || val });
+        }
+      });
+
+      const ensureDeliveries = (p) => {
+        if (Array.isArray(p.deliveries) && p.deliveries.length > 0) {
+          p.deliveries = p.deliveries.map(d => ({
+            name: d.name || d.id || 'Serviço',
+            qty: Number(d.qty || 1),
+            done: !!d.done
+          }));
+        } else if (p.type) {
+          p.deliveries = String(p.type)
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .map(name => ({ name, qty: 1, done: Number(p.progress || 0) >= 100 }));
+        } else {
+          p.deliveries = [];
+        }
+        return p.deliveries;
+      };
+
+      const recalcProgress = (p) => {
+        const delivs = ensureDeliveries(p);
+        if (!delivs.length) return Number(p.progress || 0);
+        const doneCount = delivs.filter(d => d.done).length;
+        const pct = Math.round((doneCount / delivs.length) * 100);
+        p.progress = pct;
+        if (pct === 100) p.stage = 'Concluído';
+        else if (pct > 0 && p.stage === 'Concluído') p.stage = 'Em andamento';
+        return pct;
+      };
+
+      const openProjectModal = (existingProject = null) => {
+        const isEdit = !!existingProject;
+        const p = existingProject || {
+          id: '',
+          name: '',
+          type: 'Overlay',
+          stage: 'Criação',
+          progress: 0,
+          due: 'em 7 dias',
+          description: '',
+          deliveries: [{ name: 'Overlay', qty: 1, done: false }]
+        };
+        const currentDelivs = ensureDeliveries(p);
+        let selectedServices = currentDelivs.map(d => d.name);
+        selectedServices.forEach(s => {
+          if (!seenTypes.has(s)) {
+            seenTypes.add(s);
+            allServiceTypes.unshift({ id: s, label: s });
+          }
+        });
+
+        openModal(`
+          <h3 class="font-bold text-lg mb-3">${isEdit ? 'Editar projeto' : 'Novo projeto'}</h3>
+          <form id="prj-form" class="space-y-3">
+            <div>
+              <label class="text-xs font-bold block mb-1">Nome do projeto</label>
+              <input id="prj-name" required value="${String(p.name || '').replace(/"/g, '&quot;')}" placeholder="Nome do projeto" class="pill-input" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-xs font-bold block mb-1">Etapa / Status</label>
+                <input id="prj-stage" value="${String(p.stage || 'Criação').replace(/"/g, '&quot;')}" placeholder="Ex: Rascunho, Criação, Gameplay" class="pill-input" />
+              </div>
+              <div>
+                <label class="text-xs font-bold block mb-1">Prazo</label>
+                <input id="prj-due" value="${String(p.due || 'em 7 dias').replace(/"/g, '&quot;')}" placeholder="Ex: em 7 dias" class="pill-input" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">Serviços solicitados <span class="font-normal opacity-70">(selecione 1 ou mais)</span></label>
+              <div id="prj-services-wrap" class="flex flex-wrap gap-1.5 p-2 rounded-xl border" style="border-color: var(--border); background: var(--panel-bg);">
+                ${allServiceTypes.map(t => {
+                  const active = selectedServices.includes(t.id);
+                  return `<button type="button" data-prj-srv="${String(t.id).replace(/"/g, '&quot;')}" class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition ${active ? 'bg-[#1e1b1e] text-white border-[#1e1b1e]' : 'bg-white text-[#1e1b1e] border-[#e7e5e4]'}">${active ? '✓ ' : ''}${t.label}</button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">Descrição</label>
+              <textarea id="prj-desc" rows="3" placeholder="Descrição do pacote, referências ou observações..." class="pill-input text-xs">${String(p.description || '').replace(/</g, '&lt;')}</textarea>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              ${isEdit ? `<button type="button" id="prj-del-btn" class="btn-dark px-4 py-2.5 rounded-xl text-xs cursor-pointer text-red-300">Excluir</button>` : '<span></span>'}
+              <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer">${isEdit ? 'Salvar alterações' : 'Criar projeto'}</button>
+            </div>
+          </form>
+        `);
+
+        const syncServiceChips = () => {
+          document.querySelectorAll('[data-prj-srv]').forEach(btn => {
+            const val = btn.dataset.prjSrv;
+            const active = selectedServices.includes(val);
+            const labelObj = allServiceTypes.find(x => x.id === val);
+            const label = labelObj ? labelObj.label : val;
+            btn.className = `px-3 py-1 rounded-full text-xs font-bold border cursor-pointer transition ${active ? 'bg-[#1e1b1e] text-white border-[#1e1b1e]' : 'bg-white text-[#1e1b1e] border-[#e7e5e4]'}`;
+            btn.textContent = `${active ? '✓ ' : ''}${label}`;
+          });
+        };
+
+        document.querySelectorAll('[data-prj-srv]').forEach(btn => {
+          btn.onclick = () => {
+            const val = btn.dataset.prjSrv;
+            if (selectedServices.includes(val)) {
+              if (selectedServices.length > 1) {
+                selectedServices = selectedServices.filter(x => x !== val);
+              } else {
+                showToast('Selecione pelo menos 1 serviço.');
+                return;
+              }
+            } else {
+              selectedServices.push(val);
+            }
+            syncServiceChips();
+          };
+        });
+
+        const delBtn = document.getElementById('prj-del-btn');
+        if (delBtn && isEdit) {
+          delBtn.onclick = () => {
+            confirmAction(`Excluir o projeto "${existingProject.name}"?`, () => {
+              pushStudioUndo();
+              state.projects = state.projects.filter(x => x.id !== existingProject.id);
+              saveState();
+              closeModal();
+              renderProjetos(container);
+              showToast('Projeto excluído!');
+            });
+          };
+        }
+
+        document.getElementById('prj-form').onsubmit = e => {
+          e.preventDefault();
+          pushStudioUndo();
+          const name = document.getElementById('prj-name').value.trim();
+          const stage = document.getElementById('prj-stage').value.trim() || 'Criação';
+          const due = document.getElementById('prj-due').value.trim() || 'A combinar';
+          const description = document.getElementById('prj-desc').value.trim();
+          const prevDoneMap = new Map(currentDelivs.map(d => [d.name, !!d.done]));
+          const deliveries = selectedServices.map(s => ({
+            name: s,
+            qty: 1,
+            done: !!prevDoneMap.get(s)
+          }));
+          const typeLabel = selectedServices.join(', ');
+
+          if (isEdit) {
+            existingProject.name = name;
+            existingProject.stage = stage;
+            existingProject.due = due;
+            existingProject.description = description;
+            existingProject.type = typeLabel;
+            existingProject.deliveries = deliveries;
+            recalcProgress(existingProject);
+            showToast('Projeto atualizado!');
+          } else {
+            const newProj = {
+              id: 'p' + Date.now(),
+              name,
+              type: typeLabel,
+              stage,
+              progress: 0,
+              due,
+              description,
+              deliveries
+            };
+            recalcProgress(newProj);
+            state.projects.unshift(newProj);
+            showToast('Projeto criado!');
+          }
+          saveState();
+          closeModal();
+          renderProjetos(container);
+        };
+      };
+
       container.innerHTML = `
         <div class="space-y-4">
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h1 class="text-2xl font-extrabold">Projetos</h1>
-              <p class="text-xs" style="color: var(--text-muted);">Acompanhamento de pacotes e progresso das entregas.</p>
+              <p class="text-xs" style="color: var(--text-muted);">Marque os serviços concluídos para atualizar o andamento automaticamente.</p>
             </div>
             <button id="prj-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo projeto</button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${list.map(p => `
-              <article class="panel-card-strong p-5 space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <h3 class="font-extrabold text-base truncate">${p.name}</h3>
-                    <p class="text-xs" style="color: var(--text-muted);">${p.type || 'Projeto'} · ${p.stage || 'Em andamento'}</p>
+            ${list.map(p => {
+              const delivs = ensureDeliveries(p);
+              const pct = recalcProgress(p);
+              return `
+                <article class="panel-card-strong p-5 space-y-3 flex flex-col">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h3 class="font-extrabold text-base truncate">${p.name}</h3>
+                      <p class="text-xs truncate" style="color: var(--text-muted);">${p.type || 'Projeto'} · ${p.stage || 'Em andamento'}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full" style="background: var(--accent); color: #1e1b1e;">${pct}%</span>
+                      <button type="button" data-prj-edit="${p.id}" title="Editar projeto" class="btn-ghost px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer">Editar</button>
+                    </div>
                   </div>
-                  <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full" style="background: var(--accent); color: #1e1b1e;">${Number(p.progress || 0)}%</span>
-                </div>
-                <p class="text-xs" style="color: var(--text-muted);">${p.description || 'Sem descrição.'}</p>
-                <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--panel-bg);">
-                  <div class="h-full rounded-full" style="width:${Math.max(0, Math.min(100, Number(p.progress || 0)))}%; background: var(--primary);"></div>
-                </div>
-                <div class="text-[11px] opacity-75">Prazo: ${p.due || 'A combinar'}</div>
-              </article>
-            `).join('') || `<div class="panel-card-strong p-6 text-xs col-span-full" style="color: var(--text-muted);">Nenhum projeto cadastrado.</div>`}
+                  <p class="text-xs" style="color: var(--text-muted);">${p.description || 'Sem descrição.'}</p>
+                  <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--panel-bg);">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${Math.max(0, Math.min(100, pct))}%; background: var(--primary);"></div>
+                  </div>
+                  ${delivs.length ? `
+                    <div class="space-y-1.5 pt-1">
+                      <div class="text-[10px] font-bold uppercase opacity-65">Serviços solicitados (${delivs.filter(d => d.done).length}/${delivs.length})</div>
+                      <div class="space-y-1">
+                        ${delivs.map((d, dIdx) => `
+                          <label class="flex items-center gap-2 text-xs p-2 rounded-xl border cursor-pointer transition" style="border-color: var(--border); background: var(--panel-bg);">
+                            <input type="checkbox" data-prj-chk="${p.id}:${dIdx}" ${d.done ? 'checked' : ''} class="accent-[#1e1b1e]" />
+                            <span class="flex-1 ${d.done ? 'line-through opacity-55' : 'font-semibold'}">${d.name}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                  <div class="text-[11px] opacity-75 pt-1 mt-auto">Prazo: ${p.due || 'A combinar'}</div>
+                </article>
+              `;
+            }).join('') || `<div class="panel-card-strong p-6 text-xs col-span-full" style="color: var(--text-muted);">Nenhum projeto cadastrado.</div>`}
           </div>
         </div>
       `;
+
       const addBtn = container.querySelector('#prj-add-btn');
       if (addBtn) {
-        addBtn.onclick = () => {
-          openModal(`
-            <h3 class="font-bold text-lg mb-3">Novo projeto</h3>
-            <form id="prj-form" class="space-y-3">
-              <input id="prj-name" required placeholder="Nome do projeto" class="pill-input" />
-              <input id="prj-type" value="Overlay" placeholder="Tipo (Overlay, Badge, Logo...)" class="pill-input" />
-              <input id="prj-due" value="em 7 dias" placeholder="Prazo" class="pill-input" />
-              <textarea id="prj-desc" rows="3" placeholder="Descrição" class="pill-input text-xs"></textarea>
-              <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">Criar projeto</button>
-            </form>
-          `);
-          document.getElementById('prj-form').onsubmit = e => {
-            e.preventDefault();
-            pushStudioUndo();
-            state.projects.unshift({
-              id: 'p' + Date.now(),
-              name: document.getElementById('prj-name').value.trim(),
-              type: document.getElementById('prj-type').value.trim() || 'Overlay',
-              stage: 'Criação',
-              progress: 10,
-              due: document.getElementById('prj-due').value.trim() || 'A combinar',
-              description: document.getElementById('prj-desc').value.trim(),
-              deliveries: []
-            });
-            saveState(); closeModal(); renderProjetos(container); showToast('Projeto criado!');
-          };
-        };
+        addBtn.onclick = () => openProjectModal(null);
       }
+      container.querySelectorAll('[data-prj-edit]').forEach(btn => {
+        btn.onclick = () => {
+          const proj = state.projects.find(x => x.id === btn.dataset.prjEdit);
+          if (proj) openProjectModal(proj);
+        };
+      });
+      container.querySelectorAll('[data-prj-chk]').forEach(chk => {
+        chk.onchange = () => {
+          const [projId, idxStr] = chk.dataset.prjChk.split(':');
+          const proj = state.projects.find(x => x.id === projId);
+          if (!proj || !Array.isArray(proj.deliveries)) return;
+          const idx = Number(idxStr);
+          if (!proj.deliveries[idx]) return;
+          pushStudioUndo();
+          proj.deliveries[idx].done = chk.checked;
+          recalcProgress(proj);
+          saveState();
+          renderProjetos(container);
+        };
+      });
     }
 
     function renderClientes(container) {
-      const list = Array.isArray(state.clients) ? state.clients : [];
+      if (!Array.isArray(state.clients)) state.clients = [];
+      const list = state.clients;
+      const statusMeta = {
+        novo: { label: 'Novo', bg: 'var(--primary)' },
+        esperando: { label: 'Esperando', bg: 'var(--secondary)' },
+        ativo: { label: 'Ativo', bg: 'var(--accent)' },
+        finalizado: { label: 'Finalizado', bg: 'var(--lavender)' }
+      };
 
       const openClientModal = (existingClient = null) => {
         const isEdit = !!existingClient;
@@ -1518,53 +1848,55 @@
           daysWaiting: 0,
           description: ''
         };
-
         openModal(`
           <h3 class="font-bold text-lg mb-3">${isEdit ? 'Editar cliente' : 'Novo cliente'}</h3>
           <form id="cli-form" class="space-y-3">
-            <div>
-              <label class="text-xs font-bold block mb-1">Nome</label>
-              <input id="cli-name" required value="${String(c.name || '').replace(/"/g, '&quot;')}" placeholder="Nome do cliente" class="pill-input" />
-            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label class="text-xs font-bold block mb-1">Canal / @</label>
-                <input id="cli-company" value="${String(c.company || '').replace(/"/g, '&quot;')}" placeholder="@canal ou estúdio" class="pill-input" />
+                <label class="text-xs font-bold block mb-1">Nome</label>
+                <input id="cli-name" required value="${String(c.name || '').replace(/"/g, '&quot;')}" placeholder="Nome do cliente" class="pill-input" />
               </div>
+              <div>
+                <label class="text-xs font-bold block mb-1">Canal / @</label>
+                <input id="cli-company" value="${String(c.company || '').replace(/"/g, '&quot;')}" placeholder="@canal" class="pill-input" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label class="text-xs font-bold block mb-1">Status</label>
                 <select id="cli-status" class="pill-input">
                   <option value="novo" ${c.status === 'novo' ? 'selected' : ''}>Novo</option>
                   <option value="esperando" ${c.status === 'esperando' ? 'selected' : ''}>Esperando</option>
                   <option value="ativo" ${c.status === 'ativo' ? 'selected' : ''}>Ativo</option>
+                  <option value="finalizado" ${c.status === 'finalizado' ? 'selected' : ''}>Finalizado</option>
                 </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold block mb-1">Dias aguardando</label>
+                <input id="cli-days" type="number" min="0" value="${Number(c.daysWaiting || 0)}" class="pill-input" />
               </div>
             </div>
             <div>
-              <label class="text-xs font-bold block mb-1">Dias aguardando</label>
-              <input id="cli-days" type="number" min="0" value="${Number(c.daysWaiting || 0)}" class="pill-input" />
-            </div>
-            <div>
-              <label class="text-xs font-bold block mb-1">Descrição</label>
-              <textarea id="cli-desc" rows="3" placeholder="Observações, pacotes, referências..." class="pill-input text-xs">${String(c.description || '').replace(/</g, '&lt;')}</textarea>
+              <label class="text-xs font-bold block mb-1">Observações</label>
+              <textarea id="cli-desc" rows="3" placeholder="Interesses, briefing ou notas..." class="pill-input text-xs">${String(c.description || '').replace(/</g, '&lt;')}</textarea>
             </div>
             <div class="flex items-center justify-between gap-2 pt-1">
-              ${isEdit ? `<button type="button" id="cli-del-modal" class="btn-dark px-4 py-2.5 rounded-xl text-xs cursor-pointer text-red-300">Excluir</button>` : '<span></span>'}
-              <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer">${isEdit ? 'Salvar alterações' : 'Salvar cliente'}</button>
+              ${isEdit ? `<button type="button" id="cli-del-btn" class="btn-dark px-4 py-2.5 rounded-xl text-xs cursor-pointer text-red-300">Excluir</button>` : '<span></span>'}
+              <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer">${isEdit ? 'Salvar alterações' : 'Adicionar cliente'}</button>
             </div>
           </form>
         `);
 
-        const delModalBtn = document.getElementById('cli-del-modal');
-        if (delModalBtn && isEdit) {
-          delModalBtn.onclick = () => {
+        const delBtn = document.getElementById('cli-del-btn');
+        if (delBtn && isEdit) {
+          delBtn.onclick = () => {
             confirmAction(`Excluir o cliente "${existingClient.name}"?`, () => {
               pushStudioUndo();
               state.clients = state.clients.filter(x => x.id !== existingClient.id);
               saveState();
               closeModal();
               renderClientes(container);
-              showToast('Cliente removido!');
+              showToast('Cliente excluído!');
             });
           };
         }
@@ -1575,9 +1907,8 @@
           const name = document.getElementById('cli-name').value.trim();
           const company = document.getElementById('cli-company').value.trim();
           const status = document.getElementById('cli-status').value;
-          const daysWaiting = Math.max(0, Number(document.getElementById('cli-days').value || 0));
+          const daysWaiting = Number(document.getElementById('cli-days').value || 0);
           const description = document.getElementById('cli-desc').value.trim();
-
           if (isEdit) {
             existingClient.name = name;
             existingClient.company = company;
@@ -1602,103 +1933,45 @@
         };
       };
 
-      const swapClients = (fromIdx, toIdx) => {
-        if (fromIdx === null || fromIdx === undefined || fromIdx === toIdx) return;
-        if (toIdx < 0 || toIdx >= state.clients.length) return;
-        pushStudioUndo();
-        const copy = [...state.clients];
-        const [item] = copy.splice(fromIdx, 1);
-        copy.splice(toIdx, 0, item);
-        state.clients = copy;
-        saveState();
-        renderClientes(container);
-        showToast('Ordem dos clientes atualizada!');
-      };
-
       container.innerHTML = `
         <div class="space-y-4">
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h1 class="text-2xl font-extrabold">Clientes</h1>
-              <p class="text-xs" style="color: var(--text-muted);">Contatos, canais e acompanhamento de orçamentos. Arraste os cards para reordenar.</p>
+              <p class="text-xs" style="color: var(--text-muted);">Acompanhe contatos, canais e status de atendimento.</p>
             </div>
             <button id="cli-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo cliente</button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${list.map((c, idx) => `
-              <article draggable="true" data-cli-card="${idx}" class="panel-card-strong p-5 space-y-2.5 transition cursor-grab active:cursor-grabbing">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <h3 class="font-extrabold text-base truncate">${c.name}</h3>
-                    <p class="text-xs" style="color: var(--text-muted);">${c.company || 'Sem @'}</p>
-                  </div>
-                  <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase shrink-0" style="background: var(--lavender); color: #1e1b1e;">${c.status || 'novo'}</span>
-                </div>
-                <p class="text-xs" style="color: var(--text-muted);">${c.description || 'Sem observações.'}</p>
-                <div class="flex items-center justify-between pt-2 border-t text-[11px]" style="border-color: var(--border);">
-                  <span style="color: var(--text-muted);">Aguardando: ${Number(c.daysWaiting || 0)}d</span>
-                  <div class="relative">
-                    <button type="button" data-cli-menu-btn="${c.id}" title="Mais opções" class="w-7 h-7 rounded-full hover:bg-black/10 flex items-center justify-center font-extrabold text-sm cursor-pointer">⋯</button>
-                    <div data-cli-menu="${c.id}" class="hidden absolute right-0 bottom-8 w-32 rounded-xl border bg-white p-1 shadow-xl z-20" style="border-color: var(--border);">
-                      <button type="button" data-cli-edit="${c.id}" class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-black/5 cursor-pointer text-[#1e1b1e]">Editar</button>
+            ${list.map(c => {
+              const meta = statusMeta[c.status] || { label: c.status || 'Novo', bg: 'var(--primary)' };
+              return `
+                <article class="panel-card-strong p-5 space-y-3 flex flex-col">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h3 class="font-extrabold text-base truncate">${c.name}</h3>
+                      <p class="text-xs truncate" style="color: var(--text-muted);">${c.company || 'Sem canal'}</p>
                     </div>
+                    <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full text-[#1e1b1e] shrink-0" style="background:${meta.bg};">${meta.label}</span>
                   </div>
-                </div>
-              </article>
-            `).join('') || `<div class="panel-card-strong p-6 text-xs col-span-full" style="color: var(--text-muted);">Nenhum cliente cadastrado.</div>`}
+                  <p class="text-xs" style="color: var(--text-muted);">${c.description || 'Sem observações.'}</p>
+                  <div class="flex items-center justify-between pt-2 mt-auto border-t text-[11px]" style="border-color: var(--border);">
+                    <span class="opacity-75">${Number(c.daysWaiting || 0) > 0 ? `Aguardando há ${c.daysWaiting} dia(s)` : 'Recente'}</span>
+                    <button type="button" data-cli-edit="${c.id}" class="btn-ghost px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer">Editar</button>
+                  </div>
+                </article>
+              `;
+            }).join('') || `<div class="panel-card-strong p-6 text-xs col-span-full" style="color: var(--text-muted);">Nenhum cliente cadastrado.</div>`}
           </div>
         </div>
       `;
 
       const addBtn = container.querySelector('#cli-add-btn');
-      if (addBtn) {
-        addBtn.onclick = () => openClientModal(null);
-      }
-
-      container.querySelectorAll('[data-cli-menu-btn]').forEach(btn => {
-        btn.onclick = e => {
-          e.stopPropagation();
-          const id = btn.dataset.cliMenuBtn;
-          container.querySelectorAll('[data-cli-menu]').forEach(m => {
-            if (m.dataset.cliMenu === id) m.classList.toggle('hidden');
-            else m.classList.add('hidden');
-          });
-        };
-      });
-
+      if (addBtn) addBtn.onclick = () => openClientModal(null);
       container.querySelectorAll('[data-cli-edit]').forEach(btn => {
-        btn.onclick = e => {
-          e.stopPropagation();
-          const client = state.clients.find(x => x.id === btn.dataset.cliEdit);
-          if (client) openClientModal(client);
-        };
-      });
-
-      let draggedClientIdx = null;
-      container.querySelectorAll('[data-cli-card]').forEach(card => {
-        const idx = Number(card.dataset.cliCard);
-        card.ondragstart = e => {
-          if (e.target.closest('button')) { e.preventDefault(); return; }
-          draggedClientIdx = idx;
-          card.classList.add('opacity-60');
-          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); } catch {}
-        };
-        card.ondragend = () => {
-          draggedClientIdx = null;
-          card.classList.remove('opacity-60');
-          container.querySelectorAll('[data-cli-card]').forEach(c => { c.style.outline = ''; });
-        };
-        card.ondragover = e => {
-          e.preventDefault();
-          card.style.outline = '2px solid #1e1b1e';
-        };
-        card.ondragleave = () => { card.style.outline = ''; };
-        card.ondrop = e => {
-          e.preventDefault();
-          card.style.outline = '';
-          let from = draggedClientIdx;
-          try { const dt = Number(e.dataTransfer.getData('text/plain')); if (!Number.isNaN(dt)) from = dt; } catch {}
-          swapClients(from, idx);
+        btn.onclick = () => {
+          const cli = state.clients.find(x => x.id === btn.dataset.cliEdit);
+          if (cli) openClientModal(cli);
         };
       });
     }
@@ -2840,13 +3113,27 @@
 
       const openDeliveryModal = (existingIdx = null) => {
         const isEdit = existingIdx !== null && list[existingIdx];
-        const current = isEdit ? list[existingIdx] : { id: '', label: '', specs: '', checklist: [] };
+        const current = isEdit ? list[existingIdx] : { id: '', label: '', color: '#f4d5df', specs: '', checklist: [] };
+        const colorPresets = ['#f4d5df', '#fde2c8', '#dcead9', '#e5dcf5', '#dceaf7', '#fef3c7', '#fbcfe8', '#bbf7d0'];
+        let chosenColor = current.color || getDeliveryColor(current.id || current.label) || colorPresets[0];
         openModal(`
           <h3 class="font-bold text-lg mb-3">${isEdit ? 'Editar tipo de entrega' : 'Novo tipo de entrega'}</h3>
           <form id="dt-form" class="space-y-3">
             <div>
               <label class="text-xs font-bold block mb-1">Nome</label>
               <input id="dt-label" required value="${(current.label || '').replace(/"/g, '&quot;')}" placeholder="Ex: Emotes, Banner, Overlay..." class="pill-input" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1.5">Cor da legenda</label>
+              <div class="flex flex-wrap items-center gap-2">
+                ${colorPresets.map(col => `
+                  <button type="button" data-dt-col="${col}" class="w-7 h-7 rounded-full border-2 cursor-pointer ${chosenColor.toLowerCase() === col.toLowerCase() ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}" style="background:${col};"></button>
+                `).join('')}
+                <label title="Escolher cor personalizada" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer hover:bg-black/5" style="border-color: var(--border); background: var(--panel-bg);">
+                  <input id="dt-color-custom" type="color" value="${/^#[0-9a-fA-F]{6}$/.test(chosenColor) ? chosenColor : '#f4d5df'}" class="w-5 h-5 rounded-full cursor-pointer border-0 bg-transparent p-0" />
+                  <span>Personalizada</span>
+                </label>
+              </div>
             </div>
             <div>
               <label class="text-xs font-bold block mb-1">Especificações</label>
@@ -2859,6 +3146,20 @@
             <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">${isEdit ? 'Salvar alterações' : 'Adicionar tipo'}</button>
           </form>
         `);
+        const customDtCol = document.getElementById('dt-color-custom');
+        const syncDtColBtns = () => {
+          document.querySelectorAll('[data-dt-col]').forEach(btn => {
+            const match = btn.dataset.dtCol.toLowerCase() === chosenColor.toLowerCase();
+            btn.className = `w-7 h-7 rounded-full border-2 cursor-pointer ${match ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}`;
+          });
+          if (customDtCol && /^#[0-9a-fA-F]{6}$/.test(chosenColor)) customDtCol.value = chosenColor;
+        };
+        document.querySelectorAll('[data-dt-col]').forEach(btn => {
+          btn.onclick = () => { chosenColor = btn.dataset.dtCol; syncDtColBtns(); };
+        });
+        if (customDtCol) {
+          customDtCol.oninput = ev => { chosenColor = ev.target.value; syncDtColBtns(); };
+        }
         document.getElementById('dt-form').onsubmit = ev => {
           ev.preventDefault();
           const label = document.getElementById('dt-label').value.trim();
@@ -2869,10 +3170,10 @@
             .map(s => s.trim())
             .filter(Boolean);
           if (isEdit) {
-            list[existingIdx] = { ...current, label, specs, checklist };
+            list[existingIdx] = { ...current, label, color: chosenColor, specs, checklist };
             showToast('Tipo de entrega atualizado!');
           } else {
-            list.push({ id: label, label, specs, checklist });
+            list.push({ id: label, label, color: chosenColor, specs, checklist });
             showToast('Tipo de entrega adicionado!');
           }
           saveState();
@@ -2892,6 +3193,7 @@
               <div draggable="true" data-dt-card="${idx}" class="panel-card-strong p-5 space-y-2 relative transition">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0" style="background:${t.color || getDeliveryColor(t.id || t.label)};"></span>
                     <h3 class="font-extrabold text-base truncate">${t.label}</h3>
                   </div>
                   <div class="relative shrink-0">
