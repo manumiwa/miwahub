@@ -2336,6 +2336,59 @@
             };
           });
           container.querySelectorAll('[data-del-fi]').forEach(b => b.onclick = () => { pushStudioUndo(); folder.items = folder.items.filter(x => x.id !== b.dataset.delFi); saveState(); renderArquivos(container); });
+
+          const ingestDroppedFilesToFolder = (files) => {
+            const list = Array.from(files || []);
+            if (!list.length) return;
+            pushStudioUndo();
+            let added = 0;
+            list.forEach(file => {
+              const mime = String(file.type || '');
+              const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+              const reader = new FileReader();
+              reader.onload = r => {
+                const dataUrl = String(r.target?.result || '');
+                folder.items.unshift({
+                  id: 'fi' + Date.now() + '-' + Math.floor(Math.random() * 9999),
+                  type: isVideo ? 'video' : 'file',
+                  source: isVideo ? 'upload' : undefined,
+                  title: file.name,
+                  fileName: file.name,
+                  mime: mime || (isVideo ? 'video/mp4' : 'application/octet-stream'),
+                  dataUrl,
+                  content: mime || 'Arquivo'
+                });
+                added++;
+                if (added === list.length) {
+                  saveState();
+                  renderArquivos(container);
+                  showToast(added === 1 ? 'Arquivo adicionado!' : `${added} arquivos adicionados!`);
+                }
+              };
+              reader.readAsDataURL(file);
+            });
+          };
+
+          const folderDropZone = container.firstElementChild;
+          if (folderDropZone) {
+            folderDropZone.ondragover = e => {
+              const hasFiles = Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+              if (!hasFiles) return;
+              e.preventDefault();
+              folderDropZone.style.outline = '2px dashed #1e1b1e';
+              folderDropZone.style.borderRadius = '1rem';
+            };
+            folderDropZone.ondragleave = e => {
+              if (!folderDropZone.contains(e.relatedTarget)) folderDropZone.style.outline = '';
+            };
+            folderDropZone.ondrop = e => {
+              folderDropZone.style.outline = '';
+              const files = e.dataTransfer && e.dataTransfer.files;
+              if (!files || !files.length) return;
+              e.preventDefault();
+              ingestDroppedFilesToFolder(files);
+            };
+          }
           return;
         }
       }
@@ -2394,6 +2447,7 @@
       let draggedFolderIdx = null;
       container.querySelectorAll('[data-ff-card]').forEach(card => {
         const idx = Number(card.dataset.ffCard);
+        const folderTarget = state.fileFolders[idx];
         card.ondragstart = e => {
           draggedFolderIdx = idx;
           card.classList.add('opacity-60');
@@ -2406,12 +2460,45 @@
         };
         card.ondragover = e => {
           e.preventDefault();
-          card.style.outline = '2px solid #1e1b1e';
+          const hasFiles = Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+          card.style.outline = hasFiles ? '2px dashed #1e1b1e' : '2px solid #1e1b1e';
         };
         card.ondragleave = () => { card.style.outline = ''; };
         card.ondrop = e => {
           e.preventDefault();
           card.style.outline = '';
+          const files = e.dataTransfer && e.dataTransfer.files;
+          if (files && files.length && folderTarget) {
+            pushStudioUndo();
+            const list = Array.from(files);
+            let done = 0;
+            list.forEach(file => {
+              const mime = String(file.type || '');
+              const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+              const reader = new FileReader();
+              reader.onload = r => {
+                folderTarget.items = Array.isArray(folderTarget.items) ? folderTarget.items : [];
+                folderTarget.items.unshift({
+                  id: 'fi' + Date.now() + '-' + Math.floor(Math.random() * 9999),
+                  type: isVideo ? 'video' : 'file',
+                  source: isVideo ? 'upload' : undefined,
+                  title: file.name,
+                  fileName: file.name,
+                  mime: mime || (isVideo ? 'video/mp4' : 'application/octet-stream'),
+                  dataUrl: String(r.target?.result || ''),
+                  content: mime || 'Arquivo'
+                });
+                done++;
+                if (done === list.length) {
+                  saveState();
+                  renderArquivos(container);
+                  showToast(done === 1 ? `Salvo em ${folderTarget.name}!` : `${done} arquivos salvos em ${folderTarget.name}!`);
+                }
+              };
+              reader.readAsDataURL(file);
+            });
+            return;
+          }
           let from = draggedFolderIdx;
           try { const dt = Number(e.dataTransfer.getData('text/plain')); if (!Number.isNaN(dt)) from = dt; } catch {}
           swapFileFolders(from, idx);
