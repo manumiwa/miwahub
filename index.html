@@ -1188,13 +1188,17 @@
           confirmAction(`Excluir o pedido "${ord.title || ord.clientCompany || ord.clientName}"?`, () => {
             pushStudioUndo();
             state.orders = state.orders.filter(x => x.id !== ord.id);
+            if (selectedOrderId === ord.id) selectedOrderId = null;
             saveState();
             renderPedidos(container);
             showToast('Pedido excluído!');
           });
         };
       });
-      container.querySelector('#btn-new-order').onclick = () => openOrderEditor(null);
+      const newOrderBtn = container.querySelector('#btn-new-order');
+      if (newOrderBtn) {
+        newOrderBtn.onclick = () => openOrderEditor(null);
+      }
     }
 
     function renderOrderDetail(container, o) {
@@ -1203,7 +1207,10 @@
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <button id="back-ord" type="button" class="btn-dark px-3.5 py-2 rounded-full text-xs cursor-pointer">← Voltar</button>
-            <h1 class="text-xl font-extrabold">${o.clientCompany || o.clientName} · ${o.deliveryType}</h1>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl font-extrabold">${o.title || o.clientCompany || o.clientName} · ${o.deliveryType}</h1>
+              <button id="ord-detail-edit" type="button" class="btn-primary px-3.5 py-2 rounded-full text-xs cursor-pointer">Editar</button>
+            </div>
           </div>
           <div class="panel-card-strong p-5 space-y-3">
             <div class="text-xs font-mono opacity-80">${o.specsNotes || tpl.specs}</div>
@@ -1219,6 +1226,15 @@
         </div>
       `;
       container.querySelector('#back-ord').onclick = () => { selectedOrderId = null; renderPedidos(container); };
+      const detailEditBtn = container.querySelector('#ord-detail-edit');
+      if (detailEditBtn) {
+        detailEditBtn.onclick = () => {
+          selectedOrderId = null;
+          renderPedidos(container);
+          const editTrigger = container.querySelector(`[data-ord-edit="${o.id}"]`);
+          if (editTrigger) editTrigger.click();
+        };
+      }
       container.querySelectorAll('[data-ck]').forEach(chk => chk.onchange = () => {
         const it = o.checklist.find(x => x.id === chk.dataset.ck);
         if (it) it.done = chk.checked;
@@ -1227,15 +1243,33 @@
     }
 
     function renderMeuDia(container) {
+      const now = new Date();
+      const dayOfWeek = now.getDay(); // 0 = Dom, 1 = Seg, ...
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+      const getDayDateLabel = (idx) => {
+        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
+        const dayNum = String(d.getDate()).padStart(2, '0');
+        const monthShort = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+        return `${dayNum}/${monthShort}`;
+      };
+
       container.innerHTML = `
         <div class="space-y-4">
           <div><h1 class="text-2xl font-extrabold">Meu <span style="color: var(--primary);">Dia</span></h1><p class="text-xs" style="color: var(--text-muted);">Visão semanal horizontal — arraste os itens para trocar de dia ou reordenar.</p></div>
           <div class="flex gap-3 overflow-x-auto pb-3 items-stretch">
-            ${DAYS.map(day => {
+            ${DAYS.map((day, idx) => {
               const list = state.tasks.filter(t => t.day === day);
+              const dateLabel = getDayDateLabel(idx);
               return `
                 <div data-day-col="${day}" class="panel-card-strong p-3.5 flex flex-col gap-2.5 min-w-[225px] w-[225px] shrink-0 transition">
-                  <div class="flex justify-between pb-2 border-b border-dashed" style="border-color: var(--border);"><span class="font-extrabold text-xs uppercase">${day}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--secondary); color: #1e1b1e;">${list.length}</span></div>
+                  <div class="flex justify-between items-center pb-2 border-b border-dashed" style="border-color: var(--border);">
+                    <div class="flex items-baseline gap-1.5">
+                      <span class="font-extrabold text-xs uppercase">${day}</span>
+                      <span class="text-[11px] font-semibold lowercase" style="color: var(--text-muted);">${dateLabel}</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--secondary); color: #1e1b1e;">${list.length}</span>
+                  </div>
                   <div class="space-y-2 flex-1">
                     ${list.map(t => `
                       <div draggable="true" data-task-card="${t.id}" data-task-day="${day}" class="p-2 rounded-xl border text-xs flex justify-between items-start gap-2 relative cursor-grab active:cursor-grabbing" style="border-color: var(--border);">
@@ -1438,72 +1472,198 @@
 
     function renderClientes(container) {
       const list = Array.isArray(state.clients) ? state.clients : [];
+
+      const openClientModal = (existingClient = null) => {
+        const isEdit = !!existingClient;
+        const c = existingClient || {
+          id: '',
+          name: '',
+          company: '',
+          status: 'novo',
+          daysWaiting: 0,
+          description: ''
+        };
+
+        openModal(`
+          <h3 class="font-bold text-lg mb-3">${isEdit ? 'Editar cliente' : 'Novo cliente'}</h3>
+          <form id="cli-form" class="space-y-3">
+            <div>
+              <label class="text-xs font-bold block mb-1">Nome</label>
+              <input id="cli-name" required value="${String(c.name || '').replace(/"/g, '&quot;')}" placeholder="Nome do cliente" class="pill-input" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-xs font-bold block mb-1">Canal / @</label>
+                <input id="cli-company" value="${String(c.company || '').replace(/"/g, '&quot;')}" placeholder="@canal ou estúdio" class="pill-input" />
+              </div>
+              <div>
+                <label class="text-xs font-bold block mb-1">Status</label>
+                <select id="cli-status" class="pill-input">
+                  <option value="novo" ${c.status === 'novo' ? 'selected' : ''}>Novo</option>
+                  <option value="esperando" ${c.status === 'esperando' ? 'selected' : ''}>Esperando</option>
+                  <option value="ativo" ${c.status === 'ativo' ? 'selected' : ''}>Ativo</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">Dias aguardando</label>
+              <input id="cli-days" type="number" min="0" value="${Number(c.daysWaiting || 0)}" class="pill-input" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">Descrição</label>
+              <textarea id="cli-desc" rows="3" placeholder="Observações, pacotes, referências..." class="pill-input text-xs">${String(c.description || '').replace(/</g, '&lt;')}</textarea>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              ${isEdit ? `<button type="button" id="cli-del-modal" class="btn-dark px-4 py-2.5 rounded-xl text-xs cursor-pointer text-red-300">Excluir</button>` : '<span></span>'}
+              <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer">${isEdit ? 'Salvar alterações' : 'Salvar cliente'}</button>
+            </div>
+          </form>
+        `);
+
+        const delModalBtn = document.getElementById('cli-del-modal');
+        if (delModalBtn && isEdit) {
+          delModalBtn.onclick = () => {
+            confirmAction(`Excluir o cliente "${existingClient.name}"?`, () => {
+              pushStudioUndo();
+              state.clients = state.clients.filter(x => x.id !== existingClient.id);
+              saveState();
+              closeModal();
+              renderClientes(container);
+              showToast('Cliente removido!');
+            });
+          };
+        }
+
+        document.getElementById('cli-form').onsubmit = e => {
+          e.preventDefault();
+          pushStudioUndo();
+          const name = document.getElementById('cli-name').value.trim();
+          const company = document.getElementById('cli-company').value.trim();
+          const status = document.getElementById('cli-status').value;
+          const daysWaiting = Math.max(0, Number(document.getElementById('cli-days').value || 0));
+          const description = document.getElementById('cli-desc').value.trim();
+
+          if (isEdit) {
+            existingClient.name = name;
+            existingClient.company = company;
+            existingClient.status = status;
+            existingClient.daysWaiting = daysWaiting;
+            existingClient.description = description;
+            showToast('Cliente atualizado!');
+          } else {
+            state.clients.unshift({
+              id: 'c' + Date.now(),
+              name,
+              company,
+              status,
+              daysWaiting,
+              description
+            });
+            showToast('Cliente adicionado!');
+          }
+          saveState();
+          closeModal();
+          renderClientes(container);
+        };
+      };
+
+      const swapClients = (fromIdx, toIdx) => {
+        if (fromIdx === null || fromIdx === undefined || fromIdx === toIdx) return;
+        if (toIdx < 0 || toIdx >= state.clients.length) return;
+        pushStudioUndo();
+        const copy = [...state.clients];
+        const [item] = copy.splice(fromIdx, 1);
+        copy.splice(toIdx, 0, item);
+        state.clients = copy;
+        saveState();
+        renderClientes(container);
+        showToast('Ordem dos clientes atualizada!');
+      };
+
       container.innerHTML = `
         <div class="space-y-4">
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h1 class="text-2xl font-extrabold">Clientes</h1>
-              <p class="text-xs" style="color: var(--text-muted);">Contatos, canais e acompanhamento de orçamentos.</p>
+              <p class="text-xs" style="color: var(--text-muted);">Contatos, canais e acompanhamento de orçamentos. Arraste os cards para reordenar.</p>
             </div>
             <button id="cli-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo cliente</button>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            ${list.map(c => `
-              <article class="panel-card-strong p-5 space-y-2.5">
+            ${list.map((c, idx) => `
+              <article draggable="true" data-cli-card="${idx}" class="panel-card-strong p-5 space-y-2.5 transition cursor-grab active:cursor-grabbing">
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
                     <h3 class="font-extrabold text-base truncate">${c.name}</h3>
                     <p class="text-xs" style="color: var(--text-muted);">${c.company || 'Sem @'}</p>
                   </div>
-                  <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase" style="background: var(--lavender); color: #1e1b1e;">${c.status || 'novo'}</span>
+                  <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase shrink-0" style="background: var(--lavender); color: #1e1b1e;">${c.status || 'novo'}</span>
                 </div>
                 <p class="text-xs" style="color: var(--text-muted);">${c.description || 'Sem observações.'}</p>
                 <div class="flex items-center justify-between pt-2 border-t text-[11px]" style="border-color: var(--border);">
                   <span style="color: var(--text-muted);">Aguardando: ${Number(c.daysWaiting || 0)}d</span>
-                  <button type="button" data-cli-del="${c.id}" class="text-red-600 font-bold hover:underline cursor-pointer">Excluir</button>
+                  <div class="relative">
+                    <button type="button" data-cli-menu-btn="${c.id}" title="Mais opções" class="w-7 h-7 rounded-full hover:bg-black/10 flex items-center justify-center font-extrabold text-sm cursor-pointer">⋯</button>
+                    <div data-cli-menu="${c.id}" class="hidden absolute right-0 bottom-8 w-32 rounded-xl border bg-white p-1 shadow-xl z-20" style="border-color: var(--border);">
+                      <button type="button" data-cli-edit="${c.id}" class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-black/5 cursor-pointer text-[#1e1b1e]">Editar</button>
+                    </div>
+                  </div>
                 </div>
               </article>
             `).join('') || `<div class="panel-card-strong p-6 text-xs col-span-full" style="color: var(--text-muted);">Nenhum cliente cadastrado.</div>`}
           </div>
         </div>
       `;
+
       const addBtn = container.querySelector('#cli-add-btn');
       if (addBtn) {
-        addBtn.onclick = () => {
-          openModal(`
-            <h3 class="font-bold text-lg mb-3">Novo cliente</h3>
-            <form id="cli-form" class="space-y-3">
-              <input id="cli-name" required placeholder="Nome do cliente" class="pill-input" />
-              <input id="cli-company" placeholder="@canal ou estúdio" class="pill-input" />
-              <select id="cli-status" class="pill-input">
-                <option value="novo">Novo</option>
-                <option value="esperando">Esperando</option>
-                <option value="ativo">Ativo</option>
-              </select>
-              <textarea id="cli-desc" rows="3" placeholder="Observações" class="pill-input text-xs"></textarea>
-              <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">Salvar cliente</button>
-            </form>
-          `);
-          document.getElementById('cli-form').onsubmit = e => {
-            e.preventDefault();
-            pushStudioUndo();
-            state.clients.unshift({
-              id: 'c' + Date.now(),
-              name: document.getElementById('cli-name').value.trim(),
-              company: document.getElementById('cli-company').value.trim(),
-              status: document.getElementById('cli-status').value,
-              daysWaiting: 0,
-              description: document.getElementById('cli-desc').value.trim()
-            });
-            saveState(); closeModal(); renderClientes(container); showToast('Cliente adicionado!');
-          };
-        };
+        addBtn.onclick = () => openClientModal(null);
       }
-      container.querySelectorAll('[data-cli-del]').forEach(btn => {
-        btn.onclick = () => {
-          pushStudioUndo();
-          state.clients = state.clients.filter(x => x.id !== btn.dataset.cliDel);
-          saveState(); renderClientes(container); showToast('Cliente removido!');
+
+      container.querySelectorAll('[data-cli-menu-btn]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const id = btn.dataset.cliMenuBtn;
+          container.querySelectorAll('[data-cli-menu]').forEach(m => {
+            if (m.dataset.cliMenu === id) m.classList.toggle('hidden');
+            else m.classList.add('hidden');
+          });
+        };
+      });
+
+      container.querySelectorAll('[data-cli-edit]').forEach(btn => {
+        btn.onclick = e => {
+          e.stopPropagation();
+          const client = state.clients.find(x => x.id === btn.dataset.cliEdit);
+          if (client) openClientModal(client);
+        };
+      });
+
+      let draggedClientIdx = null;
+      container.querySelectorAll('[data-cli-card]').forEach(card => {
+        const idx = Number(card.dataset.cliCard);
+        card.ondragstart = e => {
+          if (e.target.closest('button')) { e.preventDefault(); return; }
+          draggedClientIdx = idx;
+          card.classList.add('opacity-60');
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); } catch {}
+        };
+        card.ondragend = () => {
+          draggedClientIdx = null;
+          card.classList.remove('opacity-60');
+          container.querySelectorAll('[data-cli-card]').forEach(c => { c.style.outline = ''; });
+        };
+        card.ondragover = e => {
+          e.preventDefault();
+          card.style.outline = '2px solid #1e1b1e';
+        };
+        card.ondragleave = () => { card.style.outline = ''; };
+        card.ondrop = e => {
+          e.preventDefault();
+          card.style.outline = '';
+          let from = draggedClientIdx;
+          try { const dt = Number(e.dataTransfer.getData('text/plain')); if (!Number.isNaN(dt)) from = dt; } catch {}
+          swapClients(from, idx);
         };
       });
     }
@@ -2109,7 +2269,6 @@
                 </div>
                 <div class="p-3.5 space-y-2">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span title="Arrastar para reordenar" class="cursor-grab active:cursor-grabbing select-none text-sm leading-none shrink-0" style="color: var(--text-muted);">⠿</span>
                     <div class="font-extrabold text-sm truncate">${f.name}</div>
                   </div>
                   <div class="text-[11px]" style="color: var(--text-muted);">${(f.items || []).length} itens</div>
@@ -2515,7 +2674,6 @@
               <div draggable="true" data-dt-card="${idx}" class="panel-card-strong p-5 space-y-2 relative transition">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span title="Arrastar para reordenar" class="cursor-grab active:cursor-grabbing select-none text-sm leading-none shrink-0" style="color: var(--text-muted);">⠿</span>
                     <h3 class="font-extrabold text-base truncate">${t.label}</h3>
                   </div>
                   <div class="relative shrink-0">
@@ -2880,23 +3038,41 @@
               </div>
               <div>
                 <label class="text-xs font-bold block mb-1.5">Cor de identificação</label>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   ${boardColors.map(col => `
-                    <button type="button" data-bmeta-col="${col}" class="w-7 h-7 rounded-full border-2 cursor-pointer ${chosenColor === col ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}" style="background:${col};"></button>
+                    <button type="button" data-bmeta-col="${col}" class="w-7 h-7 rounded-full border-2 cursor-pointer ${chosenColor.toLowerCase() === col.toLowerCase() ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}" style="background:${col};"></button>
                   `).join('')}
+                  <label title="Escolher cor personalizada" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer hover:bg-black/5" style="border-color: var(--border); background: var(--panel-bg);">
+                    <input id="bmeta-custom-color" type="color" value="${/^#[0-9a-fA-F]{6}$/.test(chosenColor) ? chosenColor : '#e5dcf5'}" class="w-5 h-5 rounded-full cursor-pointer border-0 bg-transparent p-0" />
+                    <span>Personalizada</span>
+                  </label>
                 </div>
               </div>
               <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">${existing ? 'Salvar alterações' : 'Criar board'}</button>
             </form>
           `);
+          const customColorInput = document.getElementById('bmeta-custom-color');
+          const syncBoardColorButtons = () => {
+            document.querySelectorAll('[data-bmeta-col]').forEach(b => {
+              const isMatch = b.dataset.bmetaCol.toLowerCase() === chosenColor.toLowerCase();
+              b.className = `w-7 h-7 rounded-full border-2 cursor-pointer ${isMatch ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}`;
+            });
+            if (customColorInput && /^#[0-9a-fA-F]{6}$/.test(chosenColor)) {
+              customColorInput.value = chosenColor;
+            }
+          };
           document.querySelectorAll('[data-bmeta-col]').forEach(btn => {
             btn.onclick = () => {
               chosenColor = btn.dataset.bmetaCol;
-              document.querySelectorAll('[data-bmeta-col]').forEach(b => {
-                b.className = `w-7 h-7 rounded-full border-2 cursor-pointer ${b.dataset.bmetaCol === chosenColor ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}`;
-              });
+              syncBoardColorButtons();
             };
           });
+          if (customColorInput) {
+            customColorInput.oninput = ev => {
+              chosenColor = ev.target.value;
+              syncBoardColorButtons();
+            };
+          }
           document.getElementById('brd-meta-form').onsubmit = ev => {
             ev.preventDefault();
             const name = document.getElementById('brd-meta-name').value.trim();
