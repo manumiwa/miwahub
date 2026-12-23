@@ -2236,7 +2236,6 @@
                           ${!isVideoLink && it.type === 'file' && it.dataUrl ? `<button type="button" data-open-fi="${it.id}" class="btn-primary px-3 py-1.5 rounded-full text-xs cursor-pointer">Abrir</button>` : ''}
                           ${!isVideoLink && it.type === 'link' ? `<a href="${it.content}" target="_blank" rel="noopener" class="btn-primary px-3 py-1.5 rounded-full text-xs">Abrir</a>` : ''}
                           <button type="button" data-edit-fi="${it.id}" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">Editar</button>
-                          <button type="button" data-del-fi="${it.id}" class="btn-dark px-3 py-1.5 rounded-full text-xs cursor-pointer">Excluir</button>
                         </div>
                       </div>
                       ${inlineVideoHtml}
@@ -2316,9 +2315,23 @@
                     }
                   </div>
                 `}
-                <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">Salvar alterações</button>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <button type="button" id="fi-edit-delete" class="btn-dark px-4 py-2.5 rounded-xl text-xs cursor-pointer text-red-300">Excluir</button>
+                  <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer">Salvar alterações</button>
+                </div>
               </form>
             `);
+            document.getElementById('fi-edit-delete').onclick = () => {
+              const itemId = it.id;
+              const itemTitle = it.title || 'este item';
+              confirmAction(`Tem certeza que deseja excluir "${itemTitle}"?`, () => {
+                pushStudioUndo();
+                folder.items = folder.items.filter(x => x.id !== itemId);
+                saveState();
+                renderArquivos(container);
+                showToast('Item excluído!');
+              });
+            };
             document.getElementById('fi-edit-form').onsubmit = ev => {
               ev.preventDefault();
               pushStudioUndo();
@@ -2335,7 +2348,6 @@
               saveState(); closeModal(); renderArquivos(container); showToast('Item atualizado!');
             };
           });
-          container.querySelectorAll('[data-del-fi]').forEach(b => b.onclick = () => { pushStudioUndo(); folder.items = folder.items.filter(x => x.id !== b.dataset.delFi); saveState(); renderArquivos(container); });
 
           const ingestDroppedFilesToFolder = (files) => {
             const list = Array.from(files || []);
