@@ -2200,6 +2200,7 @@
                           ${isVideoLink ? `<button type="button" data-toggle-vid="${it.id}" title="${isVideoOpen ? 'Fechar vídeo' : 'Abrir vídeo'}" aria-label="${isVideoOpen ? 'Fechar vídeo' : 'Abrir vídeo'}" class="btn-ghost w-8 h-8 rounded-full text-xs font-extrabold flex items-center justify-center cursor-pointer">${isVideoOpen ? '^' : '⌄'}</button>` : ''}
                           ${!isVideoLink && it.type === 'file' && it.dataUrl ? `<button type="button" data-open-fi="${it.id}" class="btn-primary px-3 py-1.5 rounded-full text-xs cursor-pointer">Abrir</button>` : ''}
                           ${!isVideoLink && it.type === 'link' ? `<a href="${it.content}" target="_blank" rel="noopener" class="btn-primary px-3 py-1.5 rounded-full text-xs">Abrir</a>` : ''}
+                          <button type="button" data-edit-fi="${it.id}" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">Editar</button>
                           <button type="button" data-del-fi="${it.id}" class="btn-dark px-3 py-1.5 rounded-full text-xs cursor-pointer">Excluir</button>
                         </div>
                       </div>
@@ -2254,7 +2255,52 @@
             viewer.innerHTML = `<div class="flex justify-between items-center"><strong class="text-xs">${it.title}</strong><div class="flex gap-2"><a href="${it.dataUrl}" download="${it.fileName}" class="btn-primary px-3 py-1 rounded-full text-xs">Baixar</a><button id="close-fv" type="button" class="btn-dark px-2.5 py-1 rounded-full text-xs cursor-pointer">Fechar</button></div></div>${isPdf ? `<iframe src="${it.dataUrl}" class="w-full h-[520px] rounded-xl bg-white"></iframe>` : `<img src="${it.dataUrl}" class="max-h-[520px] mx-auto rounded-xl" />`}`;
             viewer.querySelector('#close-fv').onclick = () => viewer.classList.add('hidden');
           });
-          container.querySelectorAll('[data-del-fi]').forEach(b => b.onclick = () => { folder.items = folder.items.filter(x => x.id !== b.dataset.delFi); saveState(); renderArquivos(container); });
+          container.querySelectorAll('[data-edit-fi]').forEach(b => b.onclick = () => {
+            const it = folder.items.find(x => x.id === b.dataset.editFi);
+            if (!it) return;
+            const isFile = it.type === 'file';
+            const isNote = it.type === 'note';
+            openModal(`
+              <h3 class="font-bold text-lg mb-3">Editar item</h3>
+              <form id="fi-edit-form" class="space-y-3">
+                <div>
+                  <label class="text-xs font-bold block mb-1">Título</label>
+                  <input id="fi-edit-title" required value="${String(it.title || '').replace(/"/g, '&quot;')}" class="pill-input" />
+                </div>
+                ${isFile ? `
+                  <div>
+                    <label class="text-xs font-bold block mb-1">Nome do arquivo</label>
+                    <input id="fi-edit-filename" value="${String(it.fileName || '').replace(/"/g, '&quot;')}" class="pill-input text-xs" />
+                  </div>
+                ` : `
+                  <div>
+                    <label class="text-xs font-bold block mb-1">${it.type === 'link' ? 'URL' : 'Conteúdo'}</label>
+                    ${isNote
+                      ? `<textarea id="fi-edit-content" rows="5" class="pill-input text-xs">${String(it.content || '').replace(/</g, '&lt;')}</textarea>`
+                      : `<input id="fi-edit-content" value="${String(it.content || '').replace(/"/g, '&quot;')}" class="pill-input text-xs" />`
+                    }
+                  </div>
+                `}
+                <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">Salvar alterações</button>
+              </form>
+            `);
+            document.getElementById('fi-edit-form').onsubmit = ev => {
+              ev.preventDefault();
+              pushStudioUndo();
+              const newTitle = document.getElementById('fi-edit-title').value.trim();
+              if (!newTitle) return;
+              it.title = newTitle;
+              if (isFile) {
+                const fn = document.getElementById('fi-edit-filename');
+                if (fn && fn.value.trim()) it.fileName = fn.value.trim();
+              } else {
+                const ct = document.getElementById('fi-edit-content');
+                if (ct) it.content = ct.value.trim();
+              }
+              saveState(); closeModal(); renderArquivos(container); showToast('Item atualizado!');
+            };
+          });
+          container.querySelectorAll('[data-del-fi]').forEach(b => b.onclick = () => { pushStudioUndo(); folder.items = folder.items.filter(x => x.id !== b.dataset.delFi); saveState(); renderArquivos(container); });
           return;
         }
       }
