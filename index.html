@@ -291,7 +291,68 @@
           </div>
 
           <!-- Barra de Formatação de Texto (quando uma caixa de texto está selecionada) -->
-          
+          <div id="brd-txt-toolbar" class="${(selectedItem && (selectedItem.type === 'text' || selectedItem.type === 'comment')) ? '' : 'hidden '}panel-card-strong px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" data-fmt="bold" title="Negrito (Ctrl+B)" aria-label="Negrito" class="w-8 h-8 rounded-lg font-extrabold hover:bg-black/5 cursor-pointer flex items-center justify-center">B</button>
+            <button type="button" data-fmt="italic" title="Itálico (Ctrl+I)" aria-label="Itálico" class="w-8 h-8 rounded-lg italic font-serif font-bold text-sm hover:bg-black/5 cursor-pointer flex items-center justify-center">I</button>
+            <button type="button" data-fmt="insertUnorderedList" title="Lista com marcadores" aria-label="Lista com marcadores" class="w-8 h-8 rounded-lg hover:bg-black/5 cursor-pointer flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="5" cy="6" r="1.4" fill="currentColor" stroke="none"></circle>
+                <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"></circle>
+                <circle cx="5" cy="18" r="1.4" fill="currentColor" stroke="none"></circle>
+                <line x1="10" y1="6" x2="20" y2="6"></line>
+                <line x1="10" y1="12" x2="20" y2="12"></line>
+                <line x1="10" y1="18" x2="20" y2="18"></line>
+              </svg>
+            </button>
+            <button type="button" data-fmt="insertOrderedList" title="Lista numerada" aria-label="Lista numerada" class="w-8 h-8 rounded-lg hover:bg-black/5 cursor-pointer flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <text x="3" y="8" font-size="6.5" font-weight="700" fill="currentColor" stroke="none">1</text>
+                <text x="3" y="14" font-size="6.5" font-weight="700" fill="currentColor" stroke="none">2</text>
+                <line x1="10" y1="6.5" x2="20" y2="6.5"></line>
+                <line x1="10" y1="12.5" x2="20" y2="12.5"></line>
+                <line x1="10" y1="18" x2="20" y2="18"></line>
+              </svg>
+            </button>
+            <button type="button" id="brd-txt-align-cycle" title="Alinhamento do texto" aria-label="Alinhamento do texto" class="w-8 h-8 rounded-lg hover:bg-black/5 cursor-pointer flex items-center justify-center">
+              <svg id="brd-align-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="4" y1="6" x2="20" y2="6"></line>
+                <line x1="4" y1="12" x2="15" y2="12"></line>
+                <line x1="4" y1="18" x2="18" y2="18"></line>
+              </svg>
+            </button>
+            <button type="button" data-fmt="underline" title="Sublinhado" class="w-7 h-7 rounded-lg underline font-bold hover:bg-black/5 cursor-pointer">U</button>
+            <button type="button" data-fmt="strikeThrough" title="Riscado" class="w-7 h-7 rounded-lg line-through font-bold hover:bg-black/5 cursor-pointer">S</button>
+            <div class="h-4 w-px mx-0.5" style="background: var(--border);"></div>
+            <button type="button" data-fmt="indent" title="Criar subtópico (Tab)" class="px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer">⇥ Subtópico</button>
+            <button type="button" data-fmt="outdent" title="Voltar nível (Shift+Tab)" class="px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer">⇤ Nível</button>
+            <div class="h-4 w-px mx-0.5" style="background: var(--border);"></div>
+            <select id="brd-txt-size" class="pill-input w-auto py-1 px-2 text-[11px]">
+              ${[12, 13, 14, 16, 18, 22, 26, 32].map(sz => `<option value="${sz}" ${Number((selectedItem && selectedItem.fontSize) || 14) === sz ? 'selected' : ''}>${sz}px</option>`).join('')}
+            </select>
+            <div class="flex items-center gap-1" title="Cor do texto">
+              <span class="text-[10px] font-bold opacity-75">Cor</span>
+              ${['#1e1b1e', '#be185d', '#6d28d9', '#0369a1', '#15803d', '#b45309'].map(tc => `
+                <button type="button" data-tcolor="${tc}" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:${tc};"></button>
+              `).join('')}
+              <input id="brd-txt-color" type="color" value="${(selectedItem && selectedItem.textColor) || '#1e1b1e'}" title="Cor personalizada do texto" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+            </div>
+            <div class="flex items-center gap-1" title="Grifar texto (marca-texto)">
+              <span class="text-[10px] font-bold opacity-75">Grifar</span>
+              ${['#fef08a', '#fbcfe8', '#bbf7d0', '#bae6fd', '#ddd6fe', 'transparent'].map(hc => `
+                <button type="button" data-hcolor="${hc}" title="${hc === 'transparent' ? 'Remover grifo' : `Grifar ${hc}`}" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer flex items-center justify-center text-[9px] font-bold" style="background:${hc === 'transparent' ? '#ffffff' : hc};">${hc === 'transparent' ? '✕' : ''}</button>
+              `).join('')}
+              <input id="brd-txt-hl" type="color" value="${(selectedItem && selectedItem.hlColor) || '#fef08a'}" title="Cor personalizada do grifo" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+            </div>
+            <div class="flex items-center gap-1" title="Cor do fundo do quadro">
+              <span class="text-[10px] font-bold opacity-75">Fundo</span>
+              <input id="brd-txt-bg" type="color" value="${(selectedItem && selectedItem.bgColor) || '#ffffff'}" title="Cor do fundo" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+            </div>
+            <select id="brd-txt-align" class="pill-input w-auto py-1 px-2 text-[11px]">
+              <option value="left" ${(selectedItem && selectedItem.align) === 'left' ? 'selected' : ''}>Esq.</option>
+              <option value="center" ${(selectedItem && selectedItem.align) === 'center' ? 'selected' : ''}>Centro</option>
+              <option value="right" ${(selectedItem && selectedItem.align) === 'right' ? 'selected' : ''}>Dir.</option>
+            </select>
+          </div>
 
           <!-- Área de Trabalho Infinita (Infinite Canvas) -->
           <div id="brd-stage-wrap" class="flex-1 relative rounded-2xl border overflow-hidden select-none cursor-default" style="border-color: var(--border); background-color: var(--panel-bg); background-image: radial-gradient(rgba(120,113,108,0.28) 1px, transparent 1px); background-size: 22px 22px; background-position: -79.199951171875px -220.7999725341797px;">
@@ -323,9 +384,6 @@
                 
             </div>
 
-            <div class="absolute bottom-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/80 text-[#57534e] border border-black/10 pointer-events-none">
-              Dica: Ctrl+V cola imagens · Arraste uma imagem aqui · Tab / Shift+Tab cria subtópicos
-            </div>
           </div>
         </div>
       </main>
@@ -1533,12 +1591,15 @@
           <div class="flex justify-between items-center"><h1 class="text-2xl font-extrabold">Arquivos</h1><button id="ff-add" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Nova pasta</button></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             ${state.fileFolders.map((f, idx) => `
-              <div class="panel-card-strong overflow-hidden flex flex-col">
+              <div draggable="true" data-ff-card="${idx}" class="panel-card-strong overflow-hidden flex flex-col transition">
                 <div data-open-ff="${f.id}" class="h-32 flex items-center justify-center text-4xl font-black cursor-pointer overflow-hidden relative" style="background: var(--lavender); color: #1e1b1e;">
                   ${f.coverUrl ? `<img src="${f.coverUrl}" alt="${f.name.replace(/"/g, '&quot;')}" class="w-full h-full object-cover" style="object-position: ${f.coverPosX ?? 50}% ${f.coverPosY ?? 50}%; transform: scale(${f.coverScale ?? 1}); transform-origin: ${f.coverPosX ?? 50}% ${f.coverPosY ?? 50}%;" />` : (f.name || 'A').charAt(0).toUpperCase()}
                 </div>
                 <div class="p-3.5 space-y-2">
-                  <div class="font-extrabold text-sm truncate">${f.name}</div>
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span title="Arrastar para reordenar" class="cursor-grab active:cursor-grabbing select-none text-sm leading-none shrink-0" style="color: var(--text-muted);">⠿</span>
+                    <div class="font-extrabold text-sm truncate">${f.name}</div>
+                  </div>
                   <div class="text-[11px]" style="color: var(--text-muted);">${(f.items || []).length} itens</div>
                   <div class="flex gap-1.5 pt-1">
                     <button type="button" data-mv-ff="${idx}:-1" class="w-8 h-8 rounded-full btn-dark text-xs cursor-pointer">‹</button>
@@ -1571,17 +1632,46 @@
       container.querySelectorAll('[data-open-ff]').forEach(el => {
         el.onclick = () => { selectedFileFolderId = el.dataset.openFf; renderArquivos(container); };
       });
+      const swapFileFolders = (fromIdx, toIdx) => {
+        if (fromIdx === null || fromIdx === undefined || fromIdx === toIdx) return;
+        if (toIdx < 0 || toIdx >= state.fileFolders.length) return;
+        const copy = [...state.fileFolders];
+        const [item] = copy.splice(fromIdx, 1);
+        copy.splice(toIdx, 0, item);
+        state.fileFolders = copy;
+        saveState(); renderArquivos(container); showToast('Ordem das pastas atualizada!');
+      };
+      let draggedFolderIdx = null;
+      container.querySelectorAll('[data-ff-card]').forEach(card => {
+        const idx = Number(card.dataset.ffCard);
+        card.ondragstart = e => {
+          draggedFolderIdx = idx;
+          card.classList.add('opacity-60');
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); } catch {}
+        };
+        card.ondragend = () => {
+          draggedFolderIdx = null;
+          card.classList.remove('opacity-60');
+          container.querySelectorAll('[data-ff-card]').forEach(c => { c.style.outline = ''; });
+        };
+        card.ondragover = e => {
+          e.preventDefault();
+          card.style.outline = '2px solid #1e1b1e';
+        };
+        card.ondragleave = () => { card.style.outline = ''; };
+        card.ondrop = e => {
+          e.preventDefault();
+          card.style.outline = '';
+          let from = draggedFolderIdx;
+          try { const dt = Number(e.dataTransfer.getData('text/plain')); if (!Number.isNaN(dt)) from = dt; } catch {}
+          swapFileFolders(from, idx);
+        };
+      });
       container.querySelectorAll('[data-mv-ff]').forEach(btn => {
         btn.onclick = () => {
           const [idxStr, dirStr] = btn.dataset.mvFf.split(':');
           const idx = Number(idxStr);
-          const to = idx + Number(dirStr);
-          if (to < 0 || to >= state.fileFolders.length) return;
-          const copy = [...state.fileFolders];
-          const [item] = copy.splice(idx, 1);
-          copy.splice(to, 0, item);
-          state.fileFolders = copy;
-          saveState(); renderArquivos(container);
+          swapFileFolders(idx, idx + Number(dirStr));
         };
       });
       container.querySelectorAll('[data-ff-menu-btn]').forEach(btn => {
@@ -1963,9 +2053,12 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             ${list.map((t, idx) => `
-              <div class="panel-card-strong p-5 space-y-2 relative">
+              <div draggable="true" data-dt-card="${idx}" class="panel-card-strong p-5 space-y-2 relative transition">
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="font-extrabold text-base">${t.label}</h3>
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span title="Arrastar para reordenar" class="cursor-grab active:cursor-grabbing select-none text-sm leading-none shrink-0" style="color: var(--text-muted);">⠿</span>
+                    <h3 class="font-extrabold text-base truncate">${t.label}</h3>
+                  </div>
                   <div class="relative shrink-0">
                     <button type="button" data-dt-menu-btn="${idx}" title="Mais opções" class="w-7 h-7 rounded-full hover:bg-black/10 flex items-center justify-center font-extrabold text-sm cursor-pointer">⋯</button>
                     <div data-dt-menu="${idx}" class="hidden absolute right-0 top-8 w-28 rounded-xl border bg-white p-1 shadow-xl z-20 space-y-0.5" style="border-color: var(--border);">
@@ -1985,6 +2078,42 @@
       `;
 
       container.querySelector('#dt-add-btn').onclick = () => openDeliveryModal(null);
+
+      const swapDeliveryTypes = (fromIdx, toIdx) => {
+        if (fromIdx === null || fromIdx === undefined || fromIdx === toIdx) return;
+        if (toIdx < 0 || toIdx >= list.length) return;
+        const copy = [...list];
+        const [item] = copy.splice(fromIdx, 1);
+        copy.splice(toIdx, 0, item);
+        state.deliveryTypes = copy;
+        saveState(); renderEntregas(container); showToast('Ordem das entregas atualizada!');
+      };
+      let draggedDeliveryIdx = null;
+      container.querySelectorAll('[data-dt-card]').forEach(card => {
+        const idx = Number(card.dataset.dtCard);
+        card.ondragstart = e => {
+          draggedDeliveryIdx = idx;
+          card.classList.add('opacity-60');
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); } catch {}
+        };
+        card.ondragend = () => {
+          draggedDeliveryIdx = null;
+          card.classList.remove('opacity-60');
+          container.querySelectorAll('[data-dt-card]').forEach(c => { c.style.outline = ''; });
+        };
+        card.ondragover = e => {
+          e.preventDefault();
+          card.style.outline = '2px solid #1e1b1e';
+        };
+        card.ondragleave = () => { card.style.outline = ''; };
+        card.ondrop = e => {
+          e.preventDefault();
+          card.style.outline = '';
+          let from = draggedDeliveryIdx;
+          try { const dt = Number(e.dataTransfer.getData('text/plain')); if (!Number.isNaN(dt)) from = dt; } catch {}
+          swapDeliveryTypes(from, idx);
+        };
+      });
 
       container.querySelectorAll('[data-dt-menu-btn]').forEach(btn => {
         btn.onclick = e => {
@@ -2192,11 +2321,11 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              ${state.boardsList.map(b => {
+              ${state.boardsList.map((b, idx) => {
                 const count = (b.items || []).length;
                 const connCount = (b.connections || []).length;
                 return `
-                  <article class="panel-card-strong overflow-hidden flex flex-col">
+                  <article data-brd-card="${b.id}" data-brd-idx="${idx}" draggable="true" class="panel-card-strong overflow-hidden flex flex-col transition">
                     <div data-open-board="${b.id}" class="h-28 p-4 flex flex-col justify-between cursor-pointer relative" style="background: ${b.color || '#e5dcf5'}; color: #1e1b1e; background-image: radial-gradient(rgba(30,27,30,0.12) 1px, transparent 1px); background-size: 14px 14px;">
                       <span class="self-start text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-white/80">${count} item${count === 1 ? '' : 's'}${connCount ? ` · ${connCount} conex.` : ''}</span>
                       <span class="text-[10px] font-semibold opacity-70">Atualizado ${b.updatedAt || 'hoje'}</span>
@@ -2207,7 +2336,7 @@
                         <p class="text-xs line-clamp-2" style="color: var(--text-muted);">${b.description || 'Sem descrição.'}</p>
                       </div>
                       <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--border);">
-                        <button type="button" data-open-board="${b.id}" class="text-xs font-bold underline cursor-pointer">Abrir board</button>
+                        <span class="text-[10px] font-semibold" style="color: var(--text-muted);"></span>
                         <div class="relative">
                           <button type="button" data-brd-menu-btn="${b.id}" title="Opções" class="w-7 h-7 rounded-full hover:bg-black/10 flex items-center justify-center font-extrabold text-sm cursor-pointer">⋯</button>
                           <div data-brd-menu="${b.id}" class="hidden absolute right-0 bottom-8 w-36 rounded-2xl border bg-white p-1.5 shadow-xl z-30 space-y-0.5" style="border-color: var(--border);">
@@ -2224,6 +2353,57 @@
             </div>
           </div>
         `;
+
+        const swapBoards = (fromIdx, toIdx) => {
+          if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= state.boardsList.length || toIdx >= state.boardsList.length) return;
+          const copy = [...state.boardsList];
+          const temp = copy[fromIdx];
+          copy[fromIdx] = copy[toIdx];
+          copy[toIdx] = temp;
+          state.boardsList = copy;
+          saveState();
+          renderBoards(container);
+          showToast('Ordem dos boards atualizada!');
+        };
+
+        let draggedBoardIdx = null;
+        container.querySelectorAll('[data-brd-card]').forEach(card => {
+          const idx = Number(card.dataset.brdIdx);
+          card.ondragstart = e => {
+            draggedBoardIdx = idx;
+            card.classList.add('opacity-60');
+            try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); } catch {}
+          };
+          card.ondragend = () => {
+            draggedBoardIdx = null;
+            card.classList.remove('opacity-60');
+            container.querySelectorAll('[data-brd-card]').forEach(c => { c.style.outline = ''; });
+          };
+          card.ondragover = e => {
+            e.preventDefault();
+            card.style.outline = '2px solid #1e1b1e';
+          };
+          card.ondragleave = () => {
+            card.style.outline = '';
+          };
+          card.ondrop = e => {
+            e.preventDefault();
+            card.style.outline = '';
+            let from = draggedBoardIdx;
+            try { const dt = Number(e.dataTransfer.getData('text/plain')); if (!Number.isNaN(dt)) from = dt; } catch {}
+            swapBoards(from, idx);
+          };
+        });
+
+        container.querySelectorAll('[data-brd-move]').forEach(btn => {
+          btn.onclick = e => {
+            e.stopPropagation();
+            const [idxStr, dirStr] = btn.dataset.brdMove.split(':');
+            const idx = Number(idxStr);
+            const targetIdx = idx + Number(dirStr);
+            swapBoards(idx, targetIdx);
+          };
+        });
 
         const openBoardForm = (existing = null) => {
           let chosenColor = (existing && existing.color) || boardColors[3];
@@ -3296,10 +3476,23 @@
       };
       const txtAlign = container.querySelector('#brd-txt-align');
       if (txtAlign) txtAlign.onchange = () => {
-        if (!selectedItem) return;
-        selectedItem.align = txtAlign.value;
+        const targetItem = selectedItem || (lastFocusedTextEditor && board.items.find(x => x.id === lastFocusedTextEditor.dataset.bedit));
+        if (!targetItem) return;
+        targetItem.align = txtAlign.value;
         touchBoard(); renderBoards(container);
       };
+      const txtAlignCycle = container.querySelector('#brd-txt-align-cycle');
+      if (txtAlignCycle) {
+        txtAlignCycle.onmousedown = e => { e.preventDefault(); saveSelectionRange(); };
+        txtAlignCycle.onclick = () => {
+          const targetItem = selectedItem || (lastFocusedTextEditor && board.items.find(x => x.id === lastFocusedTextEditor.dataset.bedit));
+          if (!targetItem) return;
+          const order = ['left', 'center', 'right'];
+          const next = order[(order.indexOf(targetItem.align || 'left') + 1) % order.length];
+          targetItem.align = next;
+          touchBoard(); renderBoards(container);
+        };
+      }
 
       container.querySelectorAll('[data-bedit]').forEach(ed => {
         const it = board.items.find(x => x.id === ed.dataset.bedit);
@@ -3490,6 +3683,68 @@
         }
       };
       window.addEventListener('keydown', window.__miwahubBoardKeyHandler);
+
+      // Colar imagens no board com Ctrl+V / Cmd+V (e fallback de texto)
+      if (window.__miwahubBoardPasteHandler) {
+        window.removeEventListener('paste', window.__miwahubBoardPasteHandler);
+      }
+      window.__miwahubBoardPasteHandler = e => {
+        if (currentRoute !== 'boards' || !activeBoardId) return;
+        const cd = e.clipboardData || window.clipboardData;
+        if (!cd) return;
+
+        // 1) Imagens / arquivos da área de transferência
+        const items = Array.from(cd.items || []);
+        const imgItem = items.find(it => it.kind === 'file' && String(it.type || '').startsWith('image/'));
+        if (imgItem) {
+          const file = imgItem.getAsFile();
+          if (file) {
+            e.preventDefault();
+            const rect = stageWrap.getBoundingClientRect();
+            const cx = Math.max(80, rect.width / 2 - 140);
+            const cy = Math.max(80, rect.height / 2 - 90);
+            const reader = new FileReader();
+            reader.onload = r => addImageElement(String(r.target?.result || ''), cx, cy);
+            reader.readAsDataURL(file);
+            return;
+          }
+        }
+
+        // 2) Se o usuário não estiver digitando dentro de um card e colar URL de imagem
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
+        if (!isTyping) {
+          const txt = String(cd.getData('text/plain') || '').trim();
+          if (/^https?:\/\/.+\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(txt)) {
+            e.preventDefault();
+            const rect = stageWrap.getBoundingClientRect();
+            addImageElement(txt, Math.max(80, rect.width / 2 - 140), Math.max(80, rect.height / 2 - 90));
+          }
+        }
+      };
+      window.addEventListener('paste', window.__miwahubBoardPasteHandler);
+
+      // Arrastar e soltar imagens direto no board
+      stageWrap.ondragover = e => {
+        e.preventDefault();
+        try { e.dataTransfer.dropEffect = 'copy'; } catch {}
+      };
+      stageWrap.ondrop = e => {
+        e.preventDefault();
+        const rect = stageWrap.getBoundingClientRect();
+        const dx = e.clientX - rect.left;
+        const dy = e.clientY - rect.top;
+        const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        const imgFile = files.find(f => String(f.type || '').startsWith('image/'));
+        if (imgFile) {
+          const reader = new FileReader();
+          reader.onload = r => addImageElement(String(r.target?.result || ''), dx, dy);
+          reader.readAsDataURL(imgFile);
+          return;
+        }
+        const tool = e.dataTransfer && e.dataTransfer.getData('text/miwahub-btool');
+        if (tool) createBoardToolAt(tool, dx, dy);
+      };
       }
 
     document.getElementById('btn-toggle-theme').onclick = () => { state.settings.darkMode = !state.settings.darkMode; saveState(); applyTheme(); };
