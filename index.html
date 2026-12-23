@@ -78,6 +78,41 @@
       background: var(--primary) !important;
       color: #1e1b1e !important;
     }
+    body.dark-mode [data-ord-menu],
+    body.dark-mode [data-ff-menu],
+    body.dark-mode [data-cli-menu],
+    body.dark-mode [data-brd-menu] {
+      background: var(--card-bg) !important;
+      color: var(--text-main) !important;
+      border-color: var(--border) !important;
+    }
+    body.dark-mode #ff-plus-menu button,
+    body.dark-mode [data-ord-menu] button,
+    body.dark-mode [data-ff-menu] button,
+    body.dark-mode [data-cli-menu] button,
+    body.dark-mode [data-task-menu] button,
+    body.dark-mode [data-dt-menu] button,
+    body.dark-mode [data-brd-menu] button {
+      color: var(--text-main) !important;
+    }
+    body.dark-mode #ff-plus-menu button:hover,
+    body.dark-mode [data-ord-menu] button:hover,
+    body.dark-mode [data-ff-menu] button:hover,
+    body.dark-mode [data-cli-menu] button:hover,
+    body.dark-mode [data-task-menu] button:hover,
+    body.dark-mode [data-dt-menu] button:hover,
+    body.dark-mode [data-brd-menu] button:hover {
+      background: rgba(255, 255, 255, 0.08) !important;
+    }
+    body.dark-mode #ff-plus-menu button.text-red-600,
+    body.dark-mode [data-ord-menu] button.text-red-600,
+    body.dark-mode [data-ff-menu] button.text-red-600,
+    body.dark-mode [data-cli-menu] button.text-red-600,
+    body.dark-mode [data-task-menu] button.text-red-500,
+    body.dark-mode [data-dt-menu] button.text-red-500,
+    body.dark-mode [data-brd-menu] button.text-red-600 {
+      color: #fca5a5 !important;
+    }
     body.dark-mode aside {
       border-color: var(--border) !important;
     }
