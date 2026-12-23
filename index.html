@@ -2217,14 +2217,13 @@
               </div>
               <div id="ff-viewer" class="hidden panel-card-strong p-4 space-y-2"></div>
               <div class="space-y-3">
-                ${(folder.items || []).map(it => {
+                ${(folder.items || []).map((it, idx) => {
                   const rawContent = String(it.content || '');
                   const isVideoLink = it.type === 'video' || /tiktok\.com\/@[^/]+\/video\/\d+/i.test(rawContent) || /(?:twitter\.com|x\.com)\/[^/]+\/status\/\d+/i.test(rawContent);
-                  const isVideoOpen = openVideoItemIds[it.id] !== false;
                   const badgeLabel = it.type === 'note' ? 'TEXTO' : isVideoLink ? (it.source === 'tiktok' || /tiktok\.com/i.test(rawContent) ? 'TIKTOK' : (it.source === 'twitter' || /(?:twitter\.com|x\.com)/i.test(rawContent)) ? 'TWITTER / X' : 'VÍDEO') : it.type.toUpperCase();
-                  const inlineVideoHtml = isVideoLink && isVideoOpen ? `<div class="mt-2 pt-2.5 border-t" style="border-color: var(--border);">${buildVideoEmbedHtml(it)}</div>` : '';
+                  const inlineVideoHtml = isVideoLink ? `<div class="mt-2 pt-2.5 border-t" style="border-color: var(--border);">${buildVideoEmbedHtml(it)}</div>` : '';
                   return `
-                    <div class="panel-card-strong p-4 flex flex-col gap-2">
+                    <div draggable="true" data-fi-idx="${idx}" class="panel-card-strong p-4 flex flex-col gap-2 cursor-grab active:cursor-grabbing transition">
                       <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="min-w-0">
                           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background: var(--secondary); color: #1e1b1e;">${badgeLabel}</span>
@@ -2232,7 +2231,6 @@
                           <div class="text-xs opacity-75 truncate">${it.type === 'file' ? (it.fileName || '') : it.content}</div>
                         </div>
                         <div class="flex gap-2 shrink-0">
-                          ${isVideoLink ? `<button type="button" data-toggle-vid="${it.id}" title="${isVideoOpen ? 'Fechar vídeo' : 'Abrir vídeo'}" aria-label="${isVideoOpen ? 'Fechar vídeo' : 'Abrir vídeo'}" class="btn-ghost w-8 h-8 rounded-full text-xs font-extrabold flex items-center justify-center cursor-pointer">${isVideoOpen ? '^' : '⌄'}</button>` : ''}
                           ${!isVideoLink && it.type === 'file' && it.dataUrl ? `<button type="button" data-open-fi="${it.id}" class="btn-primary px-3 py-1.5 rounded-full text-xs cursor-pointer">Abrir</button>` : ''}
                           ${!isVideoLink && it.type === 'link' ? `<a href="${it.content}" target="_blank" rel="noopener" class="btn-primary px-3 py-1.5 rounded-full text-xs">Abrir</a>` : ''}
                           <button type="button" data-edit-fi="${it.id}" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">Editar</button>
@@ -2262,11 +2260,51 @@
               saveState(); closeModal(); renderArquivos(container); showToast('Nome da pasta atualizado!');
             };
           };
-          container.querySelectorAll('[data-toggle-vid]').forEach(b => {
-            b.onclick = () => {
-              const id = b.dataset.toggleVid;
-              openVideoItemIds[id] = openVideoItemIds[id] === false ? true : false;
-              renderArquivos(container);
+          let draggedItemIdx = null;
+          const reorderFolderItems = (fromIdx, toIdx) => {
+            if (fromIdx === null || fromIdx === undefined || Number.isNaN(fromIdx) || Number.isNaN(toIdx) || fromIdx === toIdx) return;
+            if (!Array.isArray(folder.items) || fromIdx < 0 || toIdx < 0 || fromIdx >= folder.items.length || toIdx >= folder.items.length) return;
+            pushStudioUndo();
+            const copy = [...folder.items];
+            const [moved] = copy.splice(fromIdx, 1);
+            copy.splice(toIdx, 0, moved);
+            folder.items = copy;
+            saveState();
+            renderArquivos(container);
+            showToast('Ordem dos itens atualizada!');
+          };
+          container.querySelectorAll('[data-fi-idx]').forEach(card => {
+            const idx = Number(card.dataset.fiIdx);
+            card.ondragstart = e => {
+              if (e.target.closest('button, a, input, textarea, iframe, video')) { e.preventDefault(); return; }
+              draggedItemIdx = idx;
+              card.classList.add('opacity-60');
+              try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/miwahub-fi', String(idx)); } catch {}
+            };
+            card.ondragend = () => {
+              draggedItemIdx = null;
+              card.classList.remove('opacity-60');
+              container.querySelectorAll('[data-fi-idx]').forEach(c => { c.style.outline = ''; });
+            };
+            card.ondragover = e => {
+              const hasFiles = Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+              if (hasFiles) return;
+              e.preventDefault();
+              card.style.outline = '2px dashed #1e1b1e';
+            };
+            card.ondragleave = () => { card.style.outline = ''; };
+            card.ondrop = e => {
+              const hasFiles = Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+              if (hasFiles) return;
+              e.preventDefault();
+              e.stopPropagation();
+              card.style.outline = '';
+              let from = draggedItemIdx;
+              try {
+                const dt = e.dataTransfer.getData('text/miwahub-fi');
+                if (dt !== '') from = Number(dt);
+              } catch {}
+              reorderFolderItems(from, idx);
             };
           });
           const plusBtn = container.querySelector('#ff-plus-btn');
