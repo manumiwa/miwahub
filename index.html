@@ -1,12 +1,24 @@
 <!DOCTYPE html>
 <html lang="pt-BR" style="--primary: #f4d5df; --secondary: #fde2c8; --accent: #dcead9; --lavender: #e5dcf5;"><head>
+
+
+
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="MiwaHub">
   <title>MiwaHub - Estúdio Criativo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icone-192.png">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <meta name="theme-color" content="#f4d5df">
+  <meta name="robots" content="noindex">
+  <script src="config.js"></script>
+  <script src="supabase.js"></script>
+  <script src="nuvem.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
@@ -50,7 +62,7 @@
     }
     body.dark-mode #btn-toggle-theme {
       background: var(--primary) !important;
-      color: #1e1b1e !important;
+      color: var(--on-primary, #1e1b1e) !important;
     }
     body.dark-mode [data-ord-menu],
     body.dark-mode [data-ff-menu],
@@ -91,6 +103,15 @@
       border-color: var(--border) !important;
     }
     * { box-sizing: border-box; }
+    #brd-stage-wrap { touch-action: none; }
+    /* Texto legível sobre as cores da paleta, claras ou escuras */
+    [style*="background: var(--primary)"], [style*="background:var(--primary)"] { color: var(--on-primary, #1e1b1e) !important; }
+    [style*="background: var(--secondary)"], [style*="background:var(--secondary)"] { color: var(--on-secondary, #1e1b1e) !important; }
+    [style*="background: var(--accent)"], [style*="background:var(--accent)"] { color: var(--on-accent, #1e1b1e) !important; }
+    [style*="background: var(--lavender)"], [style*="background:var(--lavender)"] { color: var(--on-lavender, #1e1b1e) !important; }
+    #sidebar-studio-name, #sidebar-tagline { color: var(--on-primary, #1e1b1e); }
+    #sidebar-tagline { opacity: 0.8; }
+    [data-cal-note] { -webkit-touch-callout: none; }
     body {
       margin: 0;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -107,7 +128,7 @@
     }
     .btn-primary {
       background: var(--primary);
-      color: #1e1b1e;
+      color: var(--on-primary, #1e1b1e);
       font-weight: 700;
       border: 1px solid #d9b4c2;
       box-shadow: 0 2px 0 rgba(30, 27, 30, 0.08);
@@ -147,15 +168,37 @@
       border-radius: 0.85rem;
       font-size: 0.8rem;
       font-weight: 600;
-      color: #1e1b1e;
+      color: var(--on-primary, #1e1b1e);
       transition: all 0.12s ease;
       cursor: pointer;
     }
-    .nav-btn:hover { background: rgba(255, 255, 255, 0.55); }
+    .nav-btn:hover { background: color-mix(in srgb, var(--on-primary, #1e1b1e) 9%, transparent); }
     .nav-btn.active {
-      background: #1e1b1e;
-      color: #faf8f5;
+      background: var(--nav-active-bg, #1e1b1e);
+      color: var(--nav-active-text, #faf8f5);
       box-shadow: 0 2px 8px rgba(30, 27, 30, 0.12);
+    }
+    .nav-btn.nav-parent { padding-right: 2.25rem; }
+    .nav-chevron { transform: rotate(-90deg); }
+    .nav-chevron.is-open { transform: none; }
+    .nav-children { display: flex; gap: 0.25rem; flex-shrink: 0; }
+    @media (min-width: 768px) {
+      .nav-children { flex-direction: column; margin-left: 1rem; padding-left: 0.5rem; border-left: 2px solid color-mix(in srgb, var(--on-primary, #1e1b1e) 22%, transparent); }
+    }
+    /* Sem isto, o navegador em modo escuro pinta os controles de preto mesmo com o app claro. */
+    html { color-scheme: light; }
+    body.dark-mode { color-scheme: dark; }
+    input[type="checkbox"] {
+      appearance: none; -webkit-appearance: none;
+      width: 1.05rem; height: 1.05rem; flex-shrink: 0; cursor: pointer;
+      border: 1.5px solid #a8a29e; border-radius: 0.3rem;
+      background: #ffffff center / 80% no-repeat;
+    }
+    input[type="checkbox"]:hover { border-color: #57534e; }
+    input[type="checkbox"]:focus-visible { outline: 2px solid var(--text-main); outline-offset: 2px; }
+    input[type="checkbox"]:checked {
+      border-color: #1e1b1e;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231e1b1e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.4 4.9 9l5-6'/%3E%3C/svg%3E");
     }
     [data-bedit]:empty::before {
       content: attr(data-placeholder);
@@ -185,11 +228,39 @@
       <div class="flex items-center gap-2.5 px-1">
         <div id="studio-logo-box" class="w-9 h-9 rounded-xl border border-[#e7e5e4] flex items-center justify-center font-extrabold text-base text-[#1e1b1e] shrink-0 overflow-hidden bg-white">M</div>
         <div class="min-w-0">
-          <div id="sidebar-studio-name" class="font-extrabold text-sm text-[#1e1b1e] truncate">MiwaHub</div>
-          <div class="text-[10px] font-semibold text-[#57534e]">Estúdio Criativo</div>
+          <div id="sidebar-studio-name" class="font-extrabold text-sm truncate">MiwaHub</div>
+          <div id="sidebar-tagline" class="text-[10px] font-semibold truncate">Estúdio Criativo</div>
         </div>
       </div>
-      <nav id="sidebar-nav" class="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0"></nav>
+      <nav id="sidebar-nav" class="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0">
+        <button type="button" data-nav="painel" class="nav-btn whitespace-nowrap ">Painel</button>
+      
+        <button type="button" data-nav="pedidos" class="nav-btn whitespace-nowrap ">Pedidos</button>
+      
+        <button type="button" data-nav="arquivos" class="nav-btn whitespace-nowrap ">Arquivos</button>
+      
+        <button type="button" data-nav="boards" class="nav-btn whitespace-nowrap active">Boards</button>
+      
+        <button type="button" data-nav="dia" class="nav-btn whitespace-nowrap ">Meu Dia</button>
+      
+        <button type="button" data-nav="semana" class="nav-btn whitespace-nowrap ">Semana</button>
+      
+        <button type="button" data-nav="calendario" class="nav-btn whitespace-nowrap ">Calendário</button>
+      
+        <button type="button" data-nav="projetos" class="nav-btn whitespace-nowrap ">Projetos</button>
+      
+        <button type="button" data-nav="clientes" class="nav-btn whitespace-nowrap ">Clientes</button>
+      
+        <button type="button" data-nav="financeiro" class="nav-btn whitespace-nowrap ">Financeiro</button>
+      
+        <button type="button" data-nav="entregas" class="nav-btn whitespace-nowrap ">Entregas</button>
+      
+        <button type="button" data-nav="contratos" class="nav-btn whitespace-nowrap ">Contratos</button>
+      
+        <button type="button" data-nav="personalizar" class="nav-btn whitespace-nowrap ">Personalizar</button>
+      
+        <button type="button" data-nav="configuracoes" class="nav-btn whitespace-nowrap ">Configurações</button>
+      </nav>
     </aside>
 
     <!-- Área Principal -->
@@ -201,6 +272,7 @@
           <span id="header-studio-name" class="font-bold text-sm truncate">MiwaHub</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <span id="cloud-pill" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap" style="color:#1e1b1e;"></span>
           <button id="btn-toggle-theme" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#1e1b1e] text-[#faf8f5] cursor-pointer">Modo escuro</button>
           <button id="btn-logout" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-[#e7e5e4] bg-white text-[#1e1b1e] cursor-pointer">
             Sair
@@ -208,7 +280,132 @@
         </div>
       </header>
 
-      <main id="app-content" class="flex-1 p-4 sm:p-6 overflow-y-auto"></main>
+      <main id="app-content" class="flex-1 p-4 sm:p-6 overflow-y-auto">
+        <div class="flex flex-col h-[calc(100dvh-112px)] min-h-[560px] gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button id="brd-back-list" type="button" class="btn-dark px-3 py-1.5 rounded-full text-xs cursor-pointer">‹ Boards</button>
+              <div class="min-w-0"><h1 class="text-lg sm:text-xl font-extrabold truncate">Desenvolvimento do jogo</h1></div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="brd-zoom-out" type="button" class="btn-ghost w-7 h-7 rounded-full text-xs font-bold cursor-pointer">−</button>
+              <span id="brd-zoom-lbl" class="text-[11px] font-mono font-bold w-11 text-center">100%</span>
+              <button id="brd-zoom-in" type="button" class="btn-ghost w-7 h-7 rounded-full text-xs font-bold cursor-pointer">+</button>
+              <button id="brd-zoom-reset" type="button" class="btn-ghost px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer">100%</button>
+            </div>
+          </div>
+
+          <div class="panel-card-strong px-2.5 py-1.5 flex flex-wrap items-center gap-1">
+            
+          <button type="button" data-btool="select" title="Mover" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer  transition bg-[#1e1b1e] text-white">
+            <span>Mover</span>
+          </button>
+        
+            <div class="h-5 w-px mx-1" style="background: var(--border);"></div>
+            
+          <button type="button" data-btool="text" draggable="true" title="Arraste para o board ou clique (Texto)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer active:cursor-grabbing transition hover:bg-black/5">
+            <span>Texto</span>
+          </button>
+        
+            
+          <button type="button" data-btool="note" draggable="true" title="Arraste para o board ou clique (Nota)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer active:cursor-grabbing transition hover:bg-black/5">
+            <span>Nota</span>
+          </button>
+        
+            
+          <button type="button" data-btool="todo" draggable="true" title="Arraste para o board ou clique (To-do)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer active:cursor-grabbing transition hover:bg-black/5">
+            <span>To-do</span>
+          </button>
+        
+            
+          <button type="button" data-btool="link" draggable="true" title="Arraste para o board ou clique (Link)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer active:cursor-grabbing transition hover:bg-black/5">
+            <span>Link</span>
+          </button>
+        
+            
+          <button type="button" data-btool="comment" draggable="true" title="Arraste para o board ou clique (Comentário)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer active:cursor-grabbing transition hover:bg-black/5">
+            <span>Comentário</span>
+          </button>
+        
+            <label class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer hover:bg-black/5">
+              <span>Imagem</span>
+              <input id="brd-img-upload" type="file" accept="image/*,.gif" class="hidden">
+            </label>
+            <div class="h-5 w-px mx-1" style="background: var(--border);"></div>
+            
+          <button type="button" data-btool="arrow-straight" draggable="true" title="Arraste para o board ou clique (Seta)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer active:cursor-grabbing transition hover:bg-black/5">
+            <span>Seta</span>
+          </button>
+        
+
+            
+            
+          </div>
+
+          <div id="brd-txt-toolbar" class="panel-card-strong px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" data-fmt="italic" title="Itálico (Ctrl+I)" class="w-8 h-8 rounded-lg italic font-serif font-bold text-sm hover:bg-black/5 cursor-pointer flex items-center justify-center">I</button>
+            <button type="button" data-fmt="underline" title="Sublinhado" class="w-7 h-7 rounded-lg underline font-bold hover:bg-black/5 cursor-pointer">U</button>
+            <button type="button" data-fmt="strikeThrough" title="Riscado" class="w-7 h-7 rounded-lg line-through font-bold hover:bg-black/5 cursor-pointer">S</button>
+            <div class="h-4 w-px mx-0.5" style="background: var(--border);"></div>
+            <button type="button" data-fmt="insertUnorderedList" title="Lista com marcadores" class="px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer">• Tópicos</button>
+            <button type="button" data-fmt="insertOrderedList" title="Lista numerada" class="px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer">1. Numerada</button>
+            <button type="button" data-fmt="indent" title="Criar subtópico (Tab)" class="px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer">⇥ Subtópico</button>
+            <button type="button" data-fmt="outdent" title="Voltar nível (Shift+Tab)" class="px-2 py-1 rounded-lg text-[11px] font-bold hover:bg-black/5 cursor-pointer">⇤ Nível</button>
+            <div class="h-4 w-px mx-0.5" style="background: var(--border);"></div>
+            <select id="brd-txt-size" class="pill-input w-auto py-1 px-2 text-[11px]">
+              <option value="12">12px</option><option value="13">13px</option><option value="14" selected="">14px</option><option value="16">16px</option><option value="18">18px</option><option value="22">22px</option><option value="26">26px</option><option value="32">32px</option>
+            </select>
+            <div class="flex items-center gap-1" title="Cor do texto">
+              <span class="text-[10px] font-bold opacity-75">Cor</span>
+              <button type="button" data-tcolor="#1e1b1e" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#1e1b1e;"></button><button type="button" data-tcolor="#be185d" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#be185d;"></button><button type="button" data-tcolor="#6d28d9" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#6d28d9;"></button>
+              <input id="brd-txt-color" type="color" value="#1e1b1e" title="Cor personalizada do texto" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent">
+            </div>
+            <div class="flex items-center gap-1" title="Grifar texto">
+              <span class="text-[10px] font-bold opacity-75">Grifar</span>
+              <button type="button" data-hcolor="#fef08a" title="Grifar #fef08a" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer flex items-center justify-center text-[9px] font-bold" style="background:#fef08a;"></button><button type="button" data-hcolor="#fbcfe8" title="Grifar #fbcfe8" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer flex items-center justify-center text-[9px] font-bold" style="background:#fbcfe8;"></button><button type="button" data-hcolor="#bbf7d0" title="Grifar #bbf7d0" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer flex items-center justify-center text-[9px] font-bold" style="background:#bbf7d0;"></button><button type="button" data-hcolor="transparent" title="Remover grifo" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer flex items-center justify-center text-[9px] font-bold" style="background:#ffffff;">✕</button>
+              <input id="brd-txt-hl" type="color" value="#fef08a" title="Cor personalizada de grifo" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent">
+            </div>
+            <div class="flex items-center gap-1" title="Cor do fundo do quadro / nota">
+              <span class="text-[10px] font-bold opacity-75">Fundo</span>
+              <button type="button" data-nbg="#fef08a" title="Cor da nota #fef08a" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#fef08a;"></button><button type="button" data-nbg="#fbcfe8" title="Cor da nota #fbcfe8" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#fbcfe8;"></button><button type="button" data-nbg="#bbf7d0" title="Cor da nota #bbf7d0" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#bbf7d0;"></button><button type="button" data-nbg="#bae6fd" title="Cor da nota #bae6fd" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#bae6fd;"></button><button type="button" data-nbg="#ddd6fe" title="Cor da nota #ddd6fe" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#ddd6fe;"></button><button type="button" data-nbg="#fed7aa" title="Cor da nota #fed7aa" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#fed7aa;"></button><button type="button" data-nbg="#ffffff" title="Cor da nota #ffffff" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:#ffffff;"></button>
+              <input id="brd-txt-bg" type="color" value="#ffffff" title="Cor personalizada do fundo" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent">
+            </div>
+            <div class="flex items-center gap-0.5 pl-1 border-l" style="border-color: var(--border);" title="Alinhamento">
+              <button type="button" data-talign="left" title="Alinhar à esquerda" class="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition bg-black/10">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"></line><line x1="2" y1="6.5" x2="9" y2="6.5"></line><line x1="2" y1="9.5" x2="14" y2="9.5"></line><line x1="2" y1="12.5" x2="9" y2="12.5"></line></svg>
+              </button>
+              <button type="button" data-talign="center" title="Centralizar" class="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition hover:bg-black/5">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"></line><line x1="4.5" y1="6.5" x2="11.5" y2="6.5"></line><line x1="2" y1="9.5" x2="14" y2="9.5"></line><line x1="4.5" y1="12.5" x2="11.5" y2="12.5"></line></svg>
+              </button>
+              <button type="button" data-talign="right" title="Alinhar à direita" class="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer transition hover:bg-black/5">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="3.5" x2="14" y2="3.5"></line><line x1="7" y1="6.5" x2="14" y2="6.5"></line><line x1="2" y1="9.5" x2="14" y2="9.5"></line><line x1="7" y1="12.5" x2="14" y2="12.5"></line></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="brd-stage-wrap" class="flex-1 relative rounded-2xl border overflow-hidden select-none cursor-default" style="border-color: var(--border); background-color: var(--panel-bg); background-image: radial-gradient(rgba(120,113,108,0.28) 1px, transparent 1px); background-size: 22px 22px; background-position: 0px 0px;">
+            <div id="brd-world" class="absolute top-0 left-0 origin-top-left" style="transform: translate(0px, 0px) scale(1);">
+              
+          <svg id="brd-conn-svg" class="absolute inset-0 w-[4000px] h-[4000px] pointer-events-none overflow-visible" style="z-index: 2;">
+            <defs><marker id="brd-arrowhead" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,7 L9,3.5 z" fill="#1e1b1e"></path></marker></defs>
+            
+          </svg>
+        
+              <div id="brd-marquee-box" class="hidden absolute border border-[#3b82f6] bg-[#3b82f6]/20 pointer-events-none" style="z-index: 9999;"></div>
+              
+                  <div data-bel="el-welcome" style="left:174px; top:38px; width:300px; min-height:220px; z-index:1; background:#ffffff; color:#1e1b1e; border-color:rgba(30,27,30,0.14); box-shadow:0 4px 14px rgba(0,0,0,0.06);" class="absolute rounded-2xl border p-3.5">
+                    
+                    <div data-bedit="el-welcome" contenteditable="true" data-placeholder="" style="font-size:13px; font-family:Inter, sans-serif; text-align:left;" class="outline-none leading-relaxed select-text break-words [&amp;_ul]:list-disc [&amp;_ul]:pl-5 [&amp;_ol]:list-decimal [&amp;_ol]:pl-5 [&amp;_li]:my-0.5"><strong>Desenvolvimento do jogo</strong><ul><li>Conceito<ul><li>História</li><li>Ambientação</li><li><span style="background-color: rgb(251, 207, 232);">Referências</span></li></ul></li><li>Personagens<ul><li>Protagonista</li><li>Antagonista</li></ul></li><li>Gameplay<ul><li>Mecânicas principais</li><li>Sistema de progressão</li></ul></li></ul></div>
+                    <div data-bres="el-welcome" title="Redimensionar" class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-[#1e1b1e] border-2 border-white cursor-se-resize opacity-0 hover:opacity-100"></div>
+                  </div>
+                
+            </div>
+            <div class="hidden md:block absolute bottom-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/80 text-[#57534e] border border-black/10 pointer-events-none">
+              Dica: Arraste com o botão esquerdo para selecionar vários · Alt+Arraste ou botão do meio move a tela · Ctrl+V cola imagens
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   </div>
 
@@ -220,8 +417,15 @@
     </div>
   </div>
 
+  <div id="cloud-gate" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" style="background: var(--outer-bg);">
+    <div class="text-center space-y-4 max-w-sm">
+      <p id="cloud-gate-msg" class="text-sm font-bold" role="status">Abrindo seus dados…</p>
+      <button id="cloud-gate-btn" type="button" class="hidden btn-ghost px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer">Continuar só neste aparelho por agora</button>
+    </div>
+  </div>
+
   <!-- Toast Global -->
-  <div id="toast-box" class="fixed bottom-4 right-4 z-[60] px-4 py-2.5 rounded-full font-bold text-xs border border-[#1e1b1e] shadow-lg hidden" style="background: var(--accent); color: #1e1b1e; margin-bottom: env(safe-area-inset-bottom);"></div>
+  <div id="toast-box" class="fixed bottom-4 right-4 z-[60] px-4 py-2.5 rounded-full font-bold text-xs border border-[#1e1b1e] shadow-lg hidden" style="background: var(--accent); color: #1e1b1e; margin-bottom: env(safe-area-inset-bottom);">Selecione um trecho do texto para grifar.</div>
 
   <!-- Tela de Login da Designer -->
   <div id="login-screen" class="fixed inset-0 z-[70] hidden items-center justify-center p-4" style="background: var(--outer-bg);">
@@ -231,7 +435,7 @@
         <h1 class="text-2xl font-extrabold">Área da Designer</h1>
         <p class="text-xs" style="color: var(--text-muted);">Entre para gerenciar pedidos, prazos, pagamentos e arquivos.</p>
       </div>
-      <form id="login-form" action="javascript:void(0)" onsubmit="window.doDesignerLogin && window.doDesignerLogin(event); return false;" class="space-y-3">
+      <form id="login-form" action="javascript:void(0)" onsubmit="window.doDesignerLogin &amp;&amp; window.doDesignerLogin(event); return false;" class="space-y-3">
         <div>
           <label class="text-xs font-bold block mb-1">E-mail</label>
           <input id="login-email" type="email" value="designer@miwahub.com" required="" class="pill-input" placeholder="seu@email.com">
@@ -240,9 +444,9 @@
           <label class="text-xs font-bold block mb-1">Senha</label>
           <input id="login-password" type="password" value="123456" required="" class="pill-input" placeholder="••••••">
         </div>
-        <button type="button" id="btn-login-submit" onclick="window.doDesignerLogin && window.doDesignerLogin(event);" class="btn-primary w-full py-2.5 rounded-xl text-sm cursor-pointer">Entrar no estúdio</button>
+        <button type="button" id="btn-login-submit" onclick="window.doDesignerLogin &amp;&amp; window.doDesignerLogin(event);" class="btn-primary w-full py-2.5 rounded-xl text-sm cursor-pointer">Entrar no estúdio</button>
       </form>
-      <p class="text-[11px] text-center" style="color: var(--text-muted);">Modo demonstração local: qualquer e-mail e senha entram.</p>
+      <p id="login-note" role="status" class="text-[11px] text-center" style="color: var(--text-muted);">Modo demonstração local: qualquer e-mail e senha entram.</p>
     </div>
   </div>
 
@@ -277,16 +481,12 @@
       { id: 'pedidos', label: 'Pedidos' },
       { id: 'arquivos', label: 'Arquivos' },
       { id: 'boards', label: 'Boards' },
-      { id: 'dia', label: 'Meu Dia' },
-      { id: 'semana', label: 'Semana' },
+      { id: 'dia', label: 'Meu Dia', children: [{ id: 'semana', label: 'Semana' }] },
       { id: 'calendario', label: 'Calendário' },
       { id: 'projetos', label: 'Projetos' },
       { id: 'clientes', label: 'Clientes' },
-      { id: 'financeiro', label: 'Financeiro' },
-      { id: 'entregas', label: 'Entregas' },
-      { id: 'contratos', label: 'Contratos' },
-      { id: 'personalizar', label: 'Personalizar' },
-      { id: 'configuracoes', label: 'Configurações' }
+      { id: 'entregas', label: 'Entregas', children: [{ id: 'financeiro', label: 'Financeiro' }, { id: 'contratos', label: 'Contratos' }] },
+      { id: 'configuracoes', label: 'Configurações', children: [{ id: 'personalizar', label: 'Personalizar' }] }
     ];
 
     function getDeliveryTemplate(typeName) {
@@ -401,6 +601,14 @@
       };
     }
 
+    // Onde os dados ficam: na conta Claude (artefato) ou no Supabase (nuvem.js, versão do GitHub).
+    const HOST = window.claude && window.claude.use ? window.claude : (window.miwaNuvem || null);
+    const CLOUD_ON = !!HOST;
+    const cloud = {
+      col: null, assets: null, downloads: null, base: null, dirty: false, ready: false, pushing: false, again: false,
+      snap: null, pending: false, recent: {}, bad: {}, uploaded: {}, skipped: 0, retry: 0, timer: null,
+      status: CLOUD_ON ? 'abrindo' : 'local', message: ''
+    };
     let state = loadState();
     let currentRoute = 'pedidos';
     let currentBoardId = 'root';
@@ -412,6 +620,7 @@
     let boardHistory = [];
     let boardViewport = { x: 0, y: 0, zoom: 1 };
     let boardTool = 'select';
+    let boardPinch = null;
     let boardConnectFromId = null;
     let boardClipboard = [];
     let selectedOrderId = null;
@@ -421,11 +630,11 @@
     let projectFilter = 'Todos';
     let inMemoryAuth = true;
     let sidebarOpen = true;
+    const navOpen = {};
     let calMonthOffset = 0;
-    let syncTimer = null;
-    let isSyncing = false;
 
     function isAuthenticated() {
+      if (HOST && HOST.auth) return HOST.auth.signedIn;
       if (inMemoryAuth) return true;
       try { return localStorage.getItem(AUTH_KEY) !== '0'; } catch (e) { return true; }
     }
@@ -438,6 +647,9 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          if (parsed.__sync) { cloud.base = parsed.__sync.base || null; cloud.dirty = !!parsed.__sync.dirty; }
+          else cloud.dirty = true;
+          delete parsed.__sync;
           const def = createDefaultData();
           const allMonthKeys = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
           const savedMap = new Map((Array.isArray(parsed.months) ? parsed.months : []).map(m => [m.key, Number(m.value || 0)]));
@@ -458,102 +670,366 @@
       } catch (e) {}
       return createDefaultData();
     }
-    function getSyncConfig() {
-      const s = (state.settings && state.settings.sync) || {};
-      return {
-        enabled: !!s.enabled,
-        url: String(s.url || '').trim().replace(/\/+$/, ''),
-        anonKey: String(s.anonKey || '').trim(),
-        workspaceId: String(s.workspaceId || 'miwahub-default').trim() || 'miwahub-default'
-      };
-    }
     function buildSnapshotPayload() {
       const clone = JSON.parse(JSON.stringify(state));
       if (clone.settings && clone.settings.sync) clone.settings.sync.anonKey = '';
       return clone;
     }
-    async function pushCloudState(silent = true) {
-      const cfg = getSyncConfig();
-      if (!cfg.enabled || !cfg.url || !cfg.anonKey || isSyncing) return false;
-      isSyncing = true;
+    function persistLocal() {
       try {
-        const res = await fetch(`${cfg.url}/rest/v1/miwahub_workspaces?on_conflict=id`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': cfg.anonKey,
-            'Authorization': `Bearer ${cfg.anonKey}`,
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify([{ id: cfg.workspaceId, payload: buildSnapshotPayload(), updated_at: new Date().toISOString() }])
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        state.settings.sync.lastSyncAt = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-        if (!silent) showToast('Sincronizado na nuvem!');
-        return true;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, __sync: { base: cloud.base, dirty: cloud.dirty } }));
       } catch (e) {
-        if (!silent) showToast(`Falha ao enviar: ${e.message || 'verifique URL/Key'}`);
-        return false;
-      } finally {
-        isSyncing = false;
+        // Cópia local antiga é pior que nenhuma: a nuvem tem a versão certa.
+        try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
       }
-    }
-    async function pullCloudState(silent = true) {
-      const cfg = getSyncConfig();
-      if (!cfg.enabled || !cfg.url || !cfg.anonKey || isSyncing) return false;
-      isSyncing = true;
-      try {
-        const res = await fetch(`${cfg.url}/rest/v1/miwahub_workspaces?id=eq.${encodeURIComponent(cfg.workspaceId)}&select=payload,updated_at`, {
-          headers: { 'apikey': cfg.anonKey, 'Authorization': `Bearer ${cfg.anonKey}` }
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
-          const remote = rows[0].payload;
-          const keepKey = cfg.anonKey;
-          const def = createDefaultData();
-          state = {
-            ...def, ...remote,
-            settings: {
-              ...def.settings, ...(remote.settings || {}),
-              colors: { ...def.settings.colors, ...((remote.settings && remote.settings.colors) || {}) },
-              sync: {
-                ...def.settings.sync, ...((remote.settings && remote.settings.sync) || {}),
-                enabled: true, url: cfg.url, anonKey: keepKey, workspaceId: cfg.workspaceId,
-                lastSyncAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-              }
-            },
-            contractDraft: { ...def.contractDraft, ...(remote.contractDraft || {}) }
-          };
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          render();
-          if (!silent) showToast('Dados baixados do iOS/PC!');
-          return true;
-        }
-        if (!silent) showToast('Nenhum dado remoto encontrado ainda.');
-        return false;
-      } catch (e) {
-        if (!silent) showToast(`Falha ao baixar: ${e.message || 'verifique URL/Key'}`);
-        return false;
-      } finally {
-        isSyncing = false;
-      }
-    }
-    function scheduleCloudPush() {
-      const cfg = getSyncConfig();
-      if (!cfg.enabled || !cfg.url || !cfg.anonKey) return;
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => { pushCloudState(true); }, 900);
     }
     function saveState() {
+      if (CLOUD_ON && cloud.status !== 'local') {
+        cloud.dirty = true;
+        persistLocal();
+        scheduleCloudSave();
+        return;
+      }
+      cloud.dirty = true;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         showToast('Armazenamento local cheio! Remova arquivos grandes ou use a nuvem.');
       }
-      scheduleCloudPush();
     }
+    /* ===== Sincronização =====
+       Cada item vira um documento em "hub"; assim dois aparelhos podem mexer em coisas diferentes.
+       cloud.base[chave] = [hash do que está na nuvem, hash da cópia local equivalente]. */
+    const CLOUD_LISTS = ['orders', 'tasks', 'projects', 'clients', 'calendarNotes', 'fileFolders', 'deliveryTypes', 'boardsList', 'posts', 'ideas'];
+    const CLOUD_SINGLES = ['settings', 'months', 'contractDraft', 'briefingQuestions'];
+    const DATA_URL_RE = /data:([a-z0-9.+\/-]+)(?:;[^,;"]+)*;base64,([A-Za-z0-9+\/=]{2000,})/gi;
+    const GUARD_MS = 10000;
+
+    function stableJson(v) {
+      if (Array.isArray(v)) return '[' + v.map(x => stableJson(x === undefined ? null : x)).join(',') + ']';
+      if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stableJson(v[k])).join(',') + '}';
+      return JSON.stringify(v === undefined ? null : v);
+    }
+    function textHash(t) {
+      let a = 0xdeadbeef, b = 0x41c6ce57;
+      for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+      return (a >>> 0).toString(36) + (b >>> 0).toString(36) + t.length.toString(36);
+    }
+    const docHash = d => textHash(stableJson(d));
+    function cloudKey(c, id) {
+      const safe = String(id).replace(/[^A-Za-z0-9_-]/g, ch => '.' + ch.codePointAt(0).toString(16));
+      return c + '~' + (safe.length > 140 ? textHash(safe) : safe);
+    }
+    function normalizeState() {
+      (state.projects || []).forEach(p => {
+        if (Array.isArray(p.deliveries) && p.deliveries.length) p.deliveries = p.deliveries.map(d => ({ name: d.name || d.id || 'Serviço', qty: Number(d.qty || 1), done: !!d.done }));
+        else if (p.type) p.deliveries = String(p.type).split(',').map(x => x.trim()).filter(Boolean).map(name => ({ name, qty: 1, done: Number(p.progress || 0) >= 100 }));
+        else p.deliveries = [];
+        if (!p.deliveries.length) return;
+        const pct = Math.round(p.deliveries.filter(d => d.done).length / p.deliveries.length * 100);
+        p.progress = pct;
+        if (pct === 100) p.stage = 'Concluído'; else if (pct > 0 && p.stage === 'Concluído') p.stage = 'Em andamento';
+      });
+      (state.boardsList || []).forEach(b => { if (!Array.isArray(b.items)) b.items = []; if (!Array.isArray(b.connections)) b.connections = []; });
+    }
+    function collectDocs(src = state) {
+      if (src === state) normalizeState();
+      const out = new Map(), lists = {};
+      const clean = v => JSON.parse(stableJson(v).replace(DATA_URL_RE, ''));
+      CLOUD_LISTS.forEach(c => {
+        if (!Array.isArray(src[c])) return;
+        lists[c] = [];
+        src[c].forEach(it => {
+          if (!it || typeof it !== 'object') return;
+          if (it.id === undefined || it.id === '') it.id = c + Date.now() + Math.floor(Math.random() * 1e6);
+          while (out.has(cloudKey(c, it.id))) it.id += '-2';
+          lists[c].push(String(it.id));
+          out.set(cloudKey(c, it.id), { c, id: String(it.id), v: clean(it) });
+        });
+      });
+      CLOUD_SINGLES.forEach(c => {
+        if (src[c] === undefined) return;
+        let v = src[c];
+        if (c === 'settings') { v = { ...v }; delete v.sync; }
+        out.set(c, { c, v: clean(v) });
+      });
+      out.set('ordem', { c: 'ordem', v: lists });
+      return out;
+    }
+    function starterKeys() {
+      const keys = new Set(collectDocs(createDefaultData()).keys());
+      DELIVERY_TYPES.forEach(t => keys.add(cloudKey('deliveryTypes', t.id)));
+      (state.boardsList || []).forEach(b => { if ((b.items || []).length === 1 && b.items[0].id === 'el-welcome') keys.add(cloudKey('boardsList', b.id)); });
+      return keys;
+    }
+    const CLOUD_TEXT = {
+      abrindo: ['Abrindo…', '#fef3c7'], salvo: ['Salvo', '#dcead9'], salvando: ['Salvando…', '#fef3c7'],
+      offline: ['Sem conexão', '#fde2c8'], erro: ['Não salvou', '#fecaca'], local: ['Só aqui', '#e7e5e4']
+    };
+    const CLOUD_LONG = {
+      abrindo: 'Abrindo seus dados…', salvo: 'Tudo salvo e sincronizado.', salvando: 'Salvando suas alterações…',
+      offline: 'Sem conexão. Suas alterações estão guardadas neste aparelho e sobem quando a internet voltar.',
+      erro: 'Uma alteração não pôde ser salva na nuvem.', local: 'Os dados estão salvos só neste aparelho.'
+    };
+    function setCloudStatus(st, message = '') {
+      cloud.status = st; cloud.message = message;
+      const el = document.getElementById('cloud-pill');
+      if (el) {
+        el.classList.toggle('hidden', !CLOUD_ON);
+        el.textContent = CLOUD_TEXT[st][0]; el.style.background = CLOUD_TEXT[st][1];
+        el.title = message || CLOUD_LONG[st];
+      }
+      const box = document.getElementById('cloud-long');
+      if (box) box.textContent = cloudLongText();
+    }
+    function cloudLongText() {
+      return (cloud.message || CLOUD_LONG[cloud.status]) + (cloud.skipped ? ` ${cloud.skipped} arquivo(s) não puderam subir e não aparecem nos outros aparelhos.` : '');
+    }
+    const showGate = on => { const g = document.getElementById('cloud-gate'); g.classList.toggle('hidden', !on); g.classList.toggle('flex', on); };
+
+    let lastTyped = 0, pointerIsDown = false;
+    document.addEventListener('input', () => { lastTyped = Date.now(); }, true);
+    window.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
+    ['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { pointerIsDown = false; }, true));
+    function userIsBusy() {
+      if (!document.getElementById('modal-overlay').classList.contains('hidden')) return true;
+      if (document.hidden) return false;
+      return pointerIsDown || Date.now() - lastTyped < 5000;
+    }
+
+    function applyCloud() {
+      const snap = cloud.snap;
+      if (!snap || cloud.pushing) return;
+      if (cloud.ready && userIsBusy()) return;
+      cloud.pending = false;
+      const remote = new Map(snap.docs.map(d => [d.id, d.data()]));
+      const first = !cloud.base;
+      const base = cloud.base || (cloud.base = {});
+      if (first && remote.size) {
+        const starter = cloud.dirty ? starterKeys() : null;
+        CLOUD_LISTS.forEach(c => {
+          if (Array.isArray(state[c])) state[c] = state[c].filter(it => { const k = cloudKey(c, it.id); return remote.has(k) || (starter && !starter.has(k)); });
+        });
+      }
+      const local = collectDocs();
+      const take = new Map(), drop = new Set(), now = Date.now();
+      new Set([...remote.keys(), ...Object.keys(base)]).forEach(k => {
+        const g = cloud.recent[k];
+        const r = remote.has(k) ? docHash(remote.get(k)) : undefined;
+        const l = local.has(k) ? docHash(local.get(k)) : undefined;
+        const b = base[k];
+        if (r === (b && b[0])) return;
+        if (g && now - g.at < GUARD_MS && r === g.was) { cloud.pending = true; return; }
+        if (r === undefined) {
+          if (l !== undefined && l === b[1]) drop.add(k);
+          delete base[k];
+          return;
+        }
+        if (l === r) { base[k] = [r, r]; return; }
+        if (!b || l === undefined || l === b[1]) take.set(k, r);
+        else base[k] = [r, b[1]];
+      });
+      if (take.size || drop.size) {
+        const orderDoc = take.has('ordem') ? remote.get('ordem') : local.get('ordem');
+        const order = (orderDoc && orderDoc.v) || {};
+        const copy = v => JSON.parse(JSON.stringify(v));
+        CLOUD_SINGLES.forEach(c => {
+          if (!take.has(c)) return;
+          const v = copy(remote.get(c).v);
+          state[c] = c === 'settings' ? { ...createDefaultData().settings, ...v, sync: state.settings.sync } : v;
+        });
+        CLOUD_LISTS.forEach(c => {
+          const items = new Map();
+          (state[c] || []).forEach(it => { const k = cloudKey(c, it.id); if (!drop.has(k)) items.set(k, it); });
+          take.forEach((_, k) => { const d = remote.get(k); if (d.c === c) items.set(k, copy(d.v)); });
+          if (!items.size && !order[c] && !state[c]) return;
+          const sorted = [];
+          (order[c] || []).forEach(id => { const k = cloudKey(c, id); if (items.has(k)) { sorted.push(items.get(k)); items.delete(k); } });
+          state[c] = [...items.values(), ...sorted];
+        });
+        normalizeState();
+        const after = collectDocs();
+        take.forEach((r, k) => { if (after.has(k)) base[k] = [r, docHash(after.get(k))]; });
+        if (base.ordem && !take.has('ordem') && docHash(local.get('ordem')) === base.ordem[1]) base.ordem = [base.ordem[0], docHash(after.get('ordem'))];
+      }
+      const wasReady = cloud.ready;
+      cloud.ready = true;
+      showGate(false);
+      persistLocal();
+      if (take.size || drop.size || !wasReady) {
+        const main = document.getElementById('app-content'), top = main.scrollTop, wy = window.scrollY;
+        render(); main.scrollTop = top; window.scrollTo(0, wy);
+      }
+      if (cloud.dirty) scheduleCloudSave(200); else if (!cloud.timer) setCloudStatus('salvo');
+    }
+
+    function scheduleCloudSave(ms = 700) {
+      if (!cloud.col) return;
+      setCloudStatus(navigator.onLine === false ? 'offline' : 'salvando');
+      clearTimeout(cloud.timer);
+      cloud.timer = setTimeout(() => { cloud.timer = null; pushCloud(); }, ms);
+    }
+    async function toUploadable(type, b64) {
+      const bin = atob(b64), arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type });
+      if (!type.startsWith('image/') || /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(type)) return blob;
+      const img = new Image(), url = URL.createObjectURL(blob);
+      try {
+        img.src = url; await img.decode();
+        const cv = document.createElement('canvas');
+        cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        return await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
+      } finally { URL.revokeObjectURL(url); }
+    }
+    async function uploadEmbedded() {
+      const spots = [];
+      const walk = o => { Object.keys(o).forEach(k => { const v = o[k]; if (typeof v === 'string') { if (v.length > 2000 && v.includes(';base64,')) spots.push([o, k]); } else if (v && typeof v === 'object') walk(v); }); };
+      CLOUD_LISTS.concat(CLOUD_SINGLES).forEach(c => { if (state[c]) walk(state[c]); });
+      let skipped = 0;
+      for (const [o, k] of spots) {
+        const text = o[k];
+        for (const m of [...text.matchAll(DATA_URL_RE)]) {
+          const h = textHash(m[0]);
+          if (cloud.uploaded[h] === undefined) {
+            if (!cloud.assets) { skipped++; continue; }
+            try { const up = await cloud.assets.upload(await toUploadable(m[1].toLowerCase(), m[2])); cloud.uploaded[h] = up.path || '/_blob/' + up.id; }
+            catch (e) {
+              if (['store_unavailable', 'rate_limited', 'upstream_error', 'upstream_auth'].includes(e && e.code)) throw { code: 'unavailable', message: e.message };
+              cloud.uploaded[h] = null;
+              showToast('Um arquivo não pôde subir para a nuvem.');
+            }
+          }
+          if (cloud.uploaded[h] && typeof o[k] === 'string') o[k] = o[k].replace(m[0], cloud.uploaded[h]);
+          else if (!cloud.uploaded[h]) skipped++;
+        }
+      }
+      cloud.skipped = skipped;
+    }
+    async function pushCloud() {
+      if (!cloud.col || !cloud.ready) return;
+      if (cloud.pushing) { cloud.again = true; return; }
+      cloud.pushing = true;
+      const slow = setTimeout(() => setCloudStatus('offline'), 15000);
+      let failed = null, problem = '';
+      try {
+        do {
+          cloud.again = false; cloud.dirty = false;
+          await uploadEmbedded();
+          const docs = collectDocs();
+          const jobs = [];
+          docs.forEach((d, k) => {
+            const h = docHash(d), b = cloud.base[k];
+            if (b && b[1] === h) return;
+            if (cloud.bad[k] === h) { problem = problem || 'Um item não pôde ser salvo na nuvem.'; return; }
+            jobs.push({ k, d, h });
+          });
+          Object.keys(cloud.base).forEach(k => { if (!docs.has(k)) jobs.push({ k, del: true }); });
+          const run = async () => {
+            for (let j; (j = jobs.shift());) {
+              const was = cloud.base[j.k] && cloud.base[j.k][0];
+              try {
+                if (j.del) { await cloud.col.doc(j.k).delete(); delete cloud.base[j.k]; }
+                else { await cloud.col.doc(j.k).set(j.d); cloud.base[j.k] = [j.h, j.h]; }
+                cloud.recent[j.k] = { at: Date.now(), was };
+              } catch (e) {
+                const code = e && e.code;
+                if (code === 'invalid_argument') { cloud.bad[j.k] = j.h; problem = stableJson(j.d || '').length > 250000 ? 'Um item ficou grande demais para a nuvem. Divida em dois (por exemplo, dois boards).' : 'Esta conta não pode salvar alterações aqui.'; }
+                else if (code === 'quota_exceeded') { problem = 'O espaço na nuvem acabou. Apague itens antigos.'; cloud.bad[j.k] = j.h; }
+                else throw e;
+              }
+            }
+          };
+          await Promise.all([run(), run(), run(), run()]);
+        } while (cloud.again);
+      } catch (e) { failed = e || {}; }
+      clearTimeout(slow);
+      cloud.pushing = false;
+      if (failed || problem) cloud.dirty = true;
+      persistLocal();
+      if (failed) {
+        cloud.retry = Math.min(cloud.retry + 1, 5);
+        setCloudStatus('offline');
+        clearTimeout(cloud.timer);
+        cloud.timer = setTimeout(() => { cloud.timer = null; pushCloud(); }, 3000 * cloud.retry * cloud.retry);
+        return;
+      }
+      cloud.retry = 0;
+      if (!cloud.timer) setCloudStatus(problem ? 'erro' : 'salvo', problem);
+      if (cloud.pending) applyCloud();
+    }
+    function cloudFileOk(file) {
+      if (!cloud.col) return true;
+      const maxMb = HOST.maxMb || 32;
+      if (file.size > maxMb * 1024 * 1024) { showToast(`Arquivo acima de ${maxMb} MB. Envie um menor.`); return false; }
+      if (!HOST.anyVideo && file.type.startsWith('video/') && !/^video\/(mp4|webm)$/.test(file.type)) { showToast('Este formato de vídeo não sincroniza. Envie em MP4 ou WebM.'); return false; }
+      return true;
+    }
+    async function saveFileToDevice(it) {
+      try {
+        const m = /^data:([^;,]+)[^,]*;base64,(.*)$/s.exec(it.dataUrl);
+        const blob = m ? new Blob([Uint8Array.from(atob(m[2]), ch => ch.charCodeAt(0))], { type: m[1] }) : await (await fetch(it.dataUrl)).blob();
+        await cloud.downloads.save({ filename: it.fileName || it.title || 'arquivo', data: blob });
+      } catch (e) { showToast('O arquivo não foi baixado.'); }
+    }
+    async function downloadBackup() {
+      let text = JSON.stringify(buildSnapshotPayload()), missing = 0;
+      for (const url of new Set(text.match(/\/_blob\/[A-Za-z0-9_-]+|arquivo\/[A-Za-z0-9-]+\/[A-Za-z0-9.-]+/g) || [])) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw 0;
+          const blob = await res.blob();
+          const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob); });
+          text = text.split(url).join(data);
+        } catch (e) { missing++; }
+      }
+      const d = new Date(), name = `miwahub-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+      const blob = new Blob([text], { type: 'application/json' });
+      try {
+        if (cloud.downloads) await cloud.downloads.save({ filename: name, data: blob });
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+        showToast(missing ? `Backup sem ${missing} arquivo(s) que não abriram.` : 'Backup pronto!');
+      } catch (e) { showToast('O backup não foi baixado.'); }
+    }
+    async function startCloud() {
+      if (!CLOUD_ON || !isAuthenticated()) return;
+      setCloudStatus('abrindo');
+      if (!cloud.base) showGate(true);
+      const late = setTimeout(() => {
+        document.getElementById('cloud-gate-msg').textContent = 'Está demorando mais que o normal. Confira sua internet; continuo tentando.';
+        document.getElementById('cloud-gate-btn').classList.remove('hidden');
+        if (!cloud.ready) setCloudStatus('offline');
+      }, 10000);
+      document.getElementById('cloud-gate-btn').onclick = () => showGate(false);
+      HOST.use('assets').then(a => { cloud.assets = a; if (a && cloud.skipped) scheduleCloudSave(); }).catch(() => {});
+      HOST.use('downloads').then(d => { cloud.downloads = d; }).catch(() => {});
+      let db = null;
+      try { db = await HOST.use('db'); } catch (e) {}
+      if (!db) { clearTimeout(late); showGate(false); setCloudStatus('local'); return; }
+      cloud.col = db.collection('hub');
+      const listen = () => cloud.col.onSnapshot(snap => {
+        if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+        clearTimeout(late);
+        cloud.snap = snap; cloud.pending = true;
+        applyCloud();
+      }, err => {
+        clearTimeout(late);
+        setCloudStatus('offline', 'A conexão com a nuvem caiu. Feche e abra a página de novo.');
+        document.getElementById('cloud-gate-msg').textContent = 'Não consegui abrir seus dados agora. Feche e abra a página de novo.';
+        if (err && err.code === 'setup') { setCloudStatus('erro', err.message); document.getElementById('cloud-gate-msg').textContent = err.message; }
+        if (err && err.code === 'unavailable') setTimeout(listen, 15000);
+      });
+      listen();
+      setInterval(() => { if (cloud.pending) applyCloud(); }, 1500);
+      window.addEventListener('online', () => { if (cloud.dirty) scheduleCloudSave(100); });
+      window.addEventListener('offline', () => setCloudStatus('offline'));
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && cloud.dirty) { clearTimeout(cloud.timer); cloud.timer = null; pushCloud(); }
+      });
+    }
+    /* ===== fim da sincronização ===== */
+
     function pushStudioUndo() {
       try {
         const snap = JSON.stringify({
@@ -617,20 +1093,34 @@
       const ov = document.getElementById('modal-overlay');
       ov.classList.add('hidden'); ov.classList.remove('flex');
     }
-    function confirmAction(message, onYes) {
+    function confirmAction(message, onYes, yesLabel = 'Confirmar') {
+      // Se havia um formulário aberto, "Cancelar" volta para ele com o que já foi digitado.
+      const body = document.getElementById('modal-body');
+      const before = document.getElementById('modal-overlay').classList.contains('hidden') ? null : [...body.childNodes];
       openModal(`
         <div class="space-y-4">
           <h3 class="font-extrabold text-lg">Confirmar</h3>
           <p class="text-sm" style="color: var(--text-muted);">${message}</p>
           <div class="flex gap-2 justify-end">
             <button id="cf-no" type="button" class="btn-dark px-4 py-2 rounded-full text-xs cursor-pointer">Cancelar</button>
-            <button id="cf-yes" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">Confirmar</button>
+            <button id="cf-yes" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">${yesLabel}</button>
           </div>
         </div>
       `);
-      document.getElementById('cf-no').onclick = closeModal;
+      document.getElementById('cf-no').onclick = () => { if (before) body.replaceChildren(...before); else closeModal(); };
+      document.getElementById('cf-yes').focus();
       document.getElementById('cf-yes').onclick = () => { closeModal(); onYes(); };
     }
+    // Texto escuro em cor clara e claro em cor escura.
+    const textOn = hex => {
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+      if (!m) return '#1e1b1e';
+      const [R, G, B] = m.slice(1).map(x => { const v = parseInt(x, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * R + 0.7152 * G + 0.0722 * B > 0.2 ? '#1e1b1e' : '#ffffff';
+    };
+    const escHtml = t => String(t ?? '').replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
+    const PALETTE_KEYS = [['primary', 'Principal'], ['secondary', 'Secundária'], ['accent', 'Destaque'], ['lavender', 'Lavanda']];
+    const sameColors = (a, b) => PALETTE_KEYS.every(([k]) => String(a[k]).toLowerCase() === String(b[k]).toLowerCase());
     function applyTheme() {
       const root = document.documentElement;
       const c = (state.settings && state.settings.colors) || PRESET_THEMES.angel;
@@ -638,11 +1128,17 @@
       root.style.setProperty('--secondary', c.secondary);
       root.style.setProperty('--accent', c.accent);
       root.style.setProperty('--lavender', c.lavender);
+      PALETTE_KEYS.forEach(([k]) => root.style.setProperty('--on-' + k, textOn(c[k])));
+      const darkSide = textOn(c.primary) === '#ffffff';
+      root.style.setProperty('--nav-active-bg', darkSide ? '#ffffff' : '#1e1b1e');
+      root.style.setProperty('--nav-active-text', darkSide ? '#1e1b1e' : '#faf8f5');
       document.body.classList.toggle('dark-mode', !!state.settings.darkMode);
       const name = state.settings.studioName || 'MiwaHub';
       document.getElementById('sidebar-studio-name').textContent = name;
       document.getElementById('header-studio-name').textContent = name;
-      document.title = `${name} - Estúdio Criativo`;
+      const tagline = state.settings.tagline ?? 'Estúdio Criativo';
+      document.getElementById('sidebar-tagline').textContent = tagline;
+      document.title = tagline ? `${name} - ${tagline}` : name;
       const logoBox = document.getElementById('studio-logo-box');
       if (state.settings.logoDataUrl) {
         logoBox.innerHTML = `<img src="${state.settings.logoDataUrl}" alt="Logo" class="w-full h-full object-cover" />`;
@@ -654,11 +1150,33 @@
     }
     function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
-      nav.innerHTML = NAV_ITEMS.map(item => `
-        <button type="button" data-nav="${item.id}" class="nav-btn whitespace-nowrap ${currentRoute === item.id ? 'active' : ''}">${item.label}</button>
-      `).join('');
+      const link = (item, extra = '') => `<button type="button" data-nav="${item.id}" class="nav-btn whitespace-nowrap ${extra} ${currentRoute === item.id ? 'active' : ''}" ${currentRoute === item.id ? 'aria-current="page"' : ''}>${item.label}</button>`;
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        if (!item.children) return link(item);
+        const inside = item.children.some(c => c.id === currentRoute);
+        const open = navOpen[item.id] ?? (inside || currentRoute === item.id);
+        return `
+          <div class="relative shrink-0">
+            ${link(item, 'nav-parent')}
+            <button type="button" data-nav-toggle="${item.id}" aria-expanded="${open}" aria-label="${open ? 'Fechar' : 'Abrir'} ${item.label}" class="absolute right-1 top-0 bottom-0 w-8 flex items-center justify-center cursor-pointer" style="color: var(${currentRoute === item.id ? '--nav-active-text' : '--on-primary'});">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="nav-chevron ${open ? 'is-open' : ''}"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+            </button>
+          </div>
+          ${open ? `<div class="nav-children">${item.children.map(c => link(c)).join('')}</div>` : ''}`;
+      }).join('');
       nav.querySelectorAll('[data-nav]').forEach(btn => {
-        btn.onclick = () => { currentRoute = btn.dataset.nav; render(); };
+        btn.onclick = () => {
+          const id = btn.dataset.nav, parent = NAV_ITEMS.find(x => x.id === id && x.children);
+          if (parent) navOpen[id] = true;
+          currentRoute = id; render();
+        };
+      });
+      nav.querySelectorAll('[data-nav-toggle]').forEach(btn => {
+        btn.onclick = () => {
+          navOpen[btn.dataset.navToggle] = btn.getAttribute('aria-expanded') !== 'true';
+          renderSidebar();
+          nav.querySelector(`[data-nav-toggle="${btn.dataset.navToggle}"]`).focus();
+        };
       });
     }
 
@@ -881,14 +1399,13 @@
 
         const delBtn = document.getElementById('oe-delete');
         if (delBtn && isEdit) {
-          delBtn.onclick = () => {
+          delBtn.onclick = () => confirmAction(`Excluir o pedido "${escHtml(o.title || o.clientCompany || o.clientName)}"?`, () => {
             pushStudioUndo();
             state.orders = state.orders.filter(x => x.id !== o.id);
             saveState();
-            closeModal();
             renderPedidos(container);
             showToast('Pedido excluído!');
-          };
+          }, 'Excluir');
         }
 
         document.getElementById('ord-edit-form').onsubmit = e => {
@@ -1230,6 +1747,7 @@
                 <option value="média" ${t.priority === 'média' ? 'selected' : ''}>Prioridade média</option>
                 <option value="alta" ${t.priority === 'alta' ? 'selected' : ''}>Prioridade alta</option>
               </select>
+              <select id="et-day" class="pill-input" aria-label="Dia">${DAYS.map(d => `<option ${t.day === d ? 'selected' : ''}>${d}</option>`).join('')}</select>
               <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">Salvar alterações</button>
             </form>
           `);
@@ -1239,6 +1757,7 @@
             if (!newTitle) return;
             t.title = newTitle;
             t.priority = document.getElementById('et-prio').value;
+            t.day = document.getElementById('et-day').value;
             saveState(); closeModal(); renderMeuDia(container); showToast('Tarefa atualizada!');
           };
         };
@@ -1246,9 +1765,13 @@
       container.querySelectorAll('[data-dt]').forEach(b => {
         b.onclick = e => {
           e.stopPropagation();
-          pushStudioUndo();
-          state.tasks = state.tasks.filter(x => x.id !== b.dataset.dt);
-          saveState(); renderMeuDia(container); showToast('Tarefa excluída!');
+          const t = state.tasks.find(x => x.id === b.dataset.dt);
+          if (!t) return;
+          confirmAction(`Excluir a tarefa "${escHtml(t.title)}"?`, () => {
+            pushStudioUndo();
+            state.tasks = state.tasks.filter(x => x.id !== t.id);
+            saveState(); renderMeuDia(container); showToast('Tarefa excluída!');
+          }, 'Excluir');
         };
       });
 
@@ -1860,6 +2383,16 @@
 
     function renderPersonalizar(container) {
       const c = (state.settings && state.settings.colors) || PRESET_THEMES.angel;
+      const myPalettes = Array.isArray(state.settings.palettes) ? state.settings.palettes : [];
+      const PRESET_NAMES = { angel: 'Angel', rosa: 'Rosa', pessego: 'Pêssego', lavanda: 'Lavanda', ceu: 'Céu' };
+      const hiddenPresets = Array.isArray(state.settings.hiddenPresets) ? state.settings.hiddenPresets : [];
+      const palOrder = Array.isArray(state.settings.paletteOrder) ? state.settings.paletteOrder : [];
+      const place = id => { const i = palOrder.indexOf(id); return i < 0 ? palOrder.length : i; };
+      const palettes = [
+        ...Object.keys(PRESET_THEMES).filter(k => !hiddenPresets.includes(k)).map(k => ({ id: k, name: PRESET_NAMES[k] || k, preset: true, ...PRESET_THEMES[k] })),
+        ...myPalettes
+      ].sort((x, y) => place(x.id) - place(y.id));
+      const paletteDots = pal => `<span class="flex -space-x-1">${PALETTE_KEYS.map(([k]) => `<span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background-color:${escHtml(pal[k])}"></span>`).join('')}</span>`;
       container.innerHTML = `
         <div class="panel-card-strong p-6 space-y-5 max-w-2xl">
           <div>
@@ -1885,21 +2418,30 @@
             <label class="text-xs font-bold block">Nome do estúdio</label>
             <input id="pz-name" value="${state.settings.studioName}" class="pill-input" />
           </div>
+          <div class="space-y-1.5">
+            <label for="pz-tagline" class="text-xs font-bold block">Texto abaixo do nome</label>
+            <input id="pz-tagline" maxlength="60" value="${String(state.settings.tagline ?? 'Estúdio Criativo').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" placeholder="Deixe vazio para não mostrar nada" class="pill-input" />
+          </div>
           <div class="space-y-2">
-            <label class="text-xs font-bold block">Paletas prontas</label>
-            <div class="flex flex-wrap gap-2">
-              ${Object.entries(PRESET_THEMES).map(([k, pal]) => `
-                <button type="button" data-th="${k}" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-semibold capitalize cursor-pointer flex items-center gap-2">
-                  <span class="flex -space-x-1">
-                    <span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${pal.primary}"></span>
-                    <span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${pal.secondary}"></span>
-                    <span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${pal.accent}"></span>
-                  </span>
-                  ${k}
-                </button>
+            <div>
+              <div class="text-xs font-bold">Paletas</div>
+              <p class="text-[11px]" style="color: var(--text-muted);">Arraste para mudar a ordem (no celular, segure e arraste).</p>
+            </div>
+            <div id="pal-list" class="flex flex-wrap gap-2">
+              ${palettes.map(pal => `
+                <div data-pal-chip="${escHtml(pal.id)}" class="btn-ghost rounded-full text-xs font-semibold flex items-center cursor-grab select-none" style="-webkit-touch-callout: none; ${sameColors(pal, c) ? 'border-color: var(--text-main);' : ''}">
+                  <button type="button" data-pal-use="${escHtml(pal.id)}" aria-pressed="${sameColors(pal, c)}" class="pl-3.5 pr-1.5 py-2 cursor-pointer flex items-center gap-2">${paletteDots(pal)}${escHtml(pal.name)}</button>
+                  ${pal.preset ? '' : `<button type="button" data-my-pal-edit="${escHtml(pal.id)}" aria-label="Editar paleta ${escHtml(pal.name)}" title="Editar" class="px-1.5 py-2 cursor-pointer opacity-70 hover:opacity-100">✎</button>`}
+                  <button type="button" data-pal-del="${escHtml(pal.id)}" aria-label="Apagar paleta ${escHtml(pal.name)}" title="Apagar" class="pl-1.5 pr-3.5 py-2 cursor-pointer opacity-70 hover:opacity-100">✕</button>
+                </div>
               `).join('')}
             </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="pz-new-pal" type="button" class="btn-primary px-3.5 py-2 rounded-full text-xs cursor-pointer">+ Criar paleta</button>
+              ${hiddenPresets.length ? '<button id="pz-pal-back" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer">Trazer de volta as paletas prontas</button>' : ''}
+            </div>
           </div>
+          <div class="text-xs font-bold">Cores em uso</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
             <label class="p-3 rounded-xl border text-xs font-semibold flex flex-col gap-2" style="border-color: var(--border); background: var(--panel-bg);"><span>Principal</span><input id="pz-primary" type="color" value="${c.primary}" class="w-full h-9 rounded-lg cursor-pointer bg-transparent border-0" /></label>
             <label class="p-3 rounded-xl border text-xs font-semibold flex flex-col gap-2" style="border-color: var(--border); background: var(--panel-bg);"><span>Secundária</span><input id="pz-secondary" type="color" value="${c.secondary}" class="w-full h-9 rounded-lg cursor-pointer bg-transparent border-0" /></label>
@@ -1920,8 +2462,138 @@
         reader.readAsDataURL(file);
       };
       const rmBtn = container.querySelector('#pz-photo-rm');
-      if (rmBtn) rmBtn.onclick = () => { state.settings.logoDataUrl = ''; saveState(); applyTheme(); renderPersonalizar(container); showToast('Foto removida!'); };
-      container.querySelectorAll('[data-th]').forEach(b => b.onclick = () => { state.settings.colors = { ...PRESET_THEMES[b.dataset.th] }; saveState(); applyTheme(); renderPersonalizar(container); showToast('Paleta aplicada!'); });
+      if (rmBtn) rmBtn.onclick = () => confirmAction('Remover a foto do estúdio?', () => { state.settings.logoDataUrl = ''; saveState(); applyTheme(); renderPersonalizar(container); showToast('Foto removida!'); }, 'Remover');
+      const pickColors = pal => Object.fromEntries(PALETTE_KEYS.map(([k]) => [k, pal[k]]));
+      // Redesenha a tela sem perder o que já foi digitado nos campos de texto.
+      const refresh = () => {
+        const typed = ['pz-name', 'pz-tagline'].map(id => [id, document.getElementById(id).value]);
+        saveState(); applyTheme(); renderPersonalizar(container);
+        typed.forEach(([id, v]) => { document.getElementById(id).value = v; });
+      };
+      const openPaletteModal = (pal = null) => {
+        const draft = pickColors(pal || c);
+        openModal(`
+          <h3 class="font-bold text-lg mb-3">${pal ? 'Editar paleta' : 'Nova paleta'}</h3>
+          <form id="pal-form" class="space-y-4">
+            <div>
+              <label for="pal-name" class="text-xs font-bold block mb-1">Nome</label>
+              <input id="pal-name" required maxlength="30" value="${pal ? escHtml(pal.name) : ''}" placeholder="Ex: Matcha" class="pill-input" />
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${PALETTE_KEYS.map(([k, label]) => `<label class="p-2.5 rounded-xl border text-xs font-semibold flex flex-col gap-2" style="border-color: var(--border); background: var(--panel-bg);"><span>${label}</span><input id="pal-${k}" data-pal-key="${k}" type="color" value="${escHtml(draft[k])}" class="w-full h-9 rounded-lg cursor-pointer bg-transparent border-0" /></label>`).join('')}
+            </div>
+            <div>
+              <div class="text-xs font-bold mb-1">Prévia</div>
+              <div id="pal-preview" class="rounded-xl border overflow-hidden flex text-[11px] font-bold" style="border-color: var(--border); background: var(--panel-bg);"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              ${pal ? '<button type="button" id="pal-del" class="btn-dark px-4 py-2.5 rounded-xl text-xs cursor-pointer">Excluir</button>' : '<span></span>'}
+              <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer">Salvar e usar</button>
+            </div>
+          </form>
+        `);
+        const preview = () => {
+          const box = (k, text, extra = '') => `<div class="rounded-lg px-2.5 py-2 ${extra}" style="background-color:${draft[k]}; color:${textOn(draft[k])};">${text}</div>`;
+          document.getElementById('pal-preview').innerHTML = `
+            <div class="p-3 w-28 shrink-0" style="background-color:${draft.primary}; color:${textOn(draft.primary)};">Menu</div>
+            <div class="p-3 flex-1 grid grid-cols-2 gap-2">${box('primary', 'Botão')}${box('secondary', 'A receber')}${box('accent', 'Projetos')}${box('lavender', 'Pendente')}</div>`;
+        };
+        preview();
+        document.querySelectorAll('[data-pal-key]').forEach(inp => { inp.oninput = () => { draft[inp.dataset.palKey] = inp.value; preview(); }; });
+        document.getElementById('pal-form').onsubmit = e => {
+          e.preventDefault();
+          const name = document.getElementById('pal-name').value.trim();
+          if (!name) return;
+          const saved = { id: pal ? pal.id : 'pal' + Date.now(), name, ...draft };
+          const now = Array.isArray(state.settings.palettes) ? state.settings.palettes : [];
+          state.settings.palettes = now.some(x => x.id === saved.id) ? now.map(x => x.id === saved.id ? saved : x) : [...now, saved];
+          state.settings.colors = { ...draft };
+          closeModal(); refresh(); showToast(pal ? 'Paleta atualizada!' : 'Paleta criada!');
+        };
+        if (pal) document.getElementById('pal-del').onclick = () => removeMine(pal);
+      };
+      container.querySelector('#pz-new-pal').onclick = () => openPaletteModal();
+      container.querySelectorAll('[data-pal-use]').forEach(b => b.onclick = () => {
+        const pal = palettes.find(x => x.id === b.dataset.palUse);
+        if (pal) { state.settings.colors = pickColors(pal); refresh(); showToast('Paleta aplicada!'); }
+      });
+      const removeMine = pal => confirmAction(`Apagar a paleta "${escHtml(pal.name)}"? As cores em uso continuam as mesmas.`, () => {
+        state.settings.palettes = (state.settings.palettes || []).filter(x => x.id !== pal.id);
+        refresh(); showToast('Paleta apagada!');
+      }, 'Apagar');
+      container.querySelectorAll('[data-pal-del]').forEach(b => b.onclick = () => {
+        const pal = palettes.find(x => x.id === b.dataset.palDel);
+        if (!pal) return;
+        if (!pal.preset) { removeMine(pal); return; }
+        confirmAction(`Apagar a paleta "${pal.name}"? As cores em uso continuam as mesmas.`, () => {
+          state.settings.hiddenPresets = [...hiddenPresets, pal.id];
+          refresh(); showToast('Paleta apagada!');
+        }, 'Apagar');
+      });
+      const bringBack = container.querySelector('#pz-pal-back');
+      if (bringBack) bringBack.onclick = () => { state.settings.hiddenPresets = []; refresh(); showToast('Paletas prontas de volta!'); };
+      const palList = container.querySelector('#pal-list');
+      const saveOrder = () => { state.settings.paletteOrder = [...palList.children].map(x => x.dataset.palChip); saveState(); };
+      // Move os vizinhos, não a paleta arrastada: tirar do lugar o item sob o dedo cancela o toque.
+      const slide = (chip, target) => {
+        const list = [...palList.children];
+        if (list.indexOf(target) > list.indexOf(chip)) while (target.compareDocumentPosition(chip) & 2) chip.before(chip.nextElementSibling);
+        else while (target.compareDocumentPosition(chip) & 4) chip.after(chip.previousElementSibling);
+      };
+      palList.querySelectorAll('[data-pal-chip]').forEach(chip => {
+        chip.oncontextmenu = e => e.preventDefault();
+        chip.onkeydown = e => {
+          const other = e.key === 'ArrowRight' ? chip.nextElementSibling : e.key === 'ArrowLeft' ? chip.previousElementSibling : null;
+          if (other) { e.preventDefault(); slide(chip, other); saveOrder(); }
+        };
+        chip.onpointerdown = e => {
+          if (e.button !== 0) return;
+          const touch = e.pointerType !== 'mouse', sx = e.clientX, sy = e.clientY;
+          let on = false;
+          const lift = () => { on = true; chip.style.opacity = '0.55'; chip.style.outline = '2px dashed var(--text-main)'; };
+          const hold = touch ? setTimeout(lift, 280) : null;
+          const move = ev => {
+            if (ev.pointerId !== e.pointerId) return;
+            if (!on) {
+              if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < (touch ? 10 : 5)) return;
+              if (touch) { end(); return; }
+              lift();
+            }
+            const under = document.elementFromPoint(ev.clientX, ev.clientY);
+            const target = under && under.closest('[data-pal-chip]');
+            if (!target || target === chip) return;
+            const t = target.getBoundingClientRect(), c0 = chip.getBoundingClientRect(), list = [...palList.children];
+            const forward = list.indexOf(target) > list.indexOf(chip), sameRow = Math.abs(t.top - c0.top) < 8, half = ev.clientX > t.left + t.width / 2;
+            if (!sameRow || half === forward) slide(chip, target);
+          };
+          const end = () => {
+            clearTimeout(hold);
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', drop);
+            window.removeEventListener('pointercancel', drop);
+            chip.removeEventListener('touchmove', noScroll);
+            chip.style.opacity = chip.style.outline = '';
+          };
+          const drop = ev => {
+            if (ev.pointerId !== e.pointerId) return;
+            end();
+            if (!on) return;
+            const block = k => { k.stopPropagation(); k.preventDefault(); };
+            window.addEventListener('click', block, true);
+            setTimeout(() => window.removeEventListener('click', block, true), 60);
+            saveOrder();
+          };
+          const noScroll = t => { if (on && t.cancelable) t.preventDefault(); };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', drop);
+          window.addEventListener('pointercancel', drop);
+          chip.addEventListener('touchmove', noScroll, { passive: false });
+        };
+      });
+      container.querySelectorAll('[data-my-pal-edit]').forEach(b => b.onclick = () => {
+        const pal = myPalettes.find(x => x.id === b.dataset.myPalEdit);
+        if (pal) openPaletteModal(pal);
+      });
       const syncPickers = () => {
         state.settings.colors = {
           primary: container.querySelector('#pz-primary').value,
@@ -1932,48 +2604,39 @@
         saveState(); applyTheme();
       };
       ['#pz-primary', '#pz-secondary', '#pz-accent', '#pz-lavender'].forEach(sel => { container.querySelector(sel).oninput = syncPickers; });
-      container.querySelector('#pz-save').onclick = () => { state.settings.studioName = document.getElementById('pz-name').value.trim() || 'MiwaHub'; syncPickers(); showToast('Personalização salva!'); };
+      container.querySelector('#pz-save').onclick = () => { state.settings.studioName = document.getElementById('pz-name').value.trim() || 'MiwaHub'; state.settings.tagline = document.getElementById('pz-tagline').value.trim(); syncPickers(); showToast('Personalização salva!'); };
       container.querySelector('#pz-reset').onclick = () => { state.settings.colors = { ...PRESET_THEMES.angel }; saveState(); applyTheme(); renderPersonalizar(container); showToast('Restaurado para Angel!'); };
     }
 
     function renderConfiguracoes(container) {
-      const sync = (state.settings && state.settings.sync) || { enabled: false, url: '', anonKey: '', workspaceId: 'miwahub-default', lastSyncAt: '' };
       container.innerHTML = `
         <div class="space-y-4 max-w-2xl">
-          <div class="panel-card-strong p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div><h1 class="text-2xl font-extrabold">Sincronização iOS ↔ PC</h1><p class="text-xs mt-1" style="color: var(--text-muted);">Use o mesmo <strong>Workspace ID</strong> no iPhone/iPad e no PC.</p></div>
-              <span class="text-[11px] font-bold px-3 py-1 rounded-full border" style="border-color: var(--border); background: ${sync.enabled ? 'var(--accent)' : 'var(--panel-bg)'};">${sync.enabled ? `Ativa${sync.lastSyncAt ? ` · ${sync.lastSyncAt}` : ''}` : 'Desativada'}</span>
-            </div>
-            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input id="sync-enabled" type="checkbox" ${sync.enabled ? 'checked' : ''} class="accent-[#1e1b1e]" />Sincronizar automaticamente ao editar e ao abrir o site</label>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div><label class="text-xs font-bold block mb-1">Workspace ID</label><input id="sync-ws" value="${sync.workspaceId || 'miwahub-default'}" class="pill-input text-xs" /></div>
-              <div><label class="text-xs font-bold block mb-1">Supabase URL</label><input id="sync-url" value="${sync.url || ''}" class="pill-input text-xs" placeholder="https://xxxx.supabase.co" /></div>
-            </div>
-            <div><label class="text-xs font-bold block mb-1">Supabase Anon Key</label><input id="sync-key" type="password" value="${sync.anonKey || ''}" class="pill-input text-xs" placeholder="eyJhbGciOi..." /></div>
-            <div class="flex flex-wrap gap-2">
-              <button id="sync-save" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">Salvar e testar</button>
-              <button id="sync-pull" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs cursor-pointer">Baixar da nuvem agora</button>
-              <button id="sync-push" type="button" class="btn-dark px-4 py-2 rounded-full text-xs cursor-pointer">Enviar para nuvem agora</button>
-            </div>
-          </div>
+          ${CLOUD_ON ? `
+          <div class="panel-card-strong p-6 space-y-3">
+            <h1 class="text-2xl font-extrabold">Sincronização</h1>
+            <p id="cloud-long" class="text-sm font-semibold" role="status">${cloudLongText()}</p>
+            <p class="text-xs" style="color: var(--text-muted);">Para usar no celular ou em outro computador, abra este mesmo link entrando com ${HOST.auth ? 'o mesmo e-mail e senha' : 'a sua conta Claude'}. O que você muda em um aparelho aparece nos outros.</p>
+          </div>` : `
+          <div class="panel-card-strong p-6 space-y-3">
+            <h1 class="text-2xl font-extrabold">Sincronização</h1>
+            <p class="text-sm font-semibold">Desligada: os dados estão salvos só neste navegador.</p>
+            <p class="text-xs" style="color: var(--text-muted);">Para sincronizar, preencha o arquivo config.js seguindo o LEIA-ME.</p>
+          </div>`}
           <div class="panel-card-strong p-6 space-y-4">
             <h2 class="text-lg font-extrabold">Backup local & JSON</h2>
             <div class="flex flex-wrap gap-2">
-              <button id="cfg-exp" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">Copiar backup JSON</button>
+              <button id="cfg-dl" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">Baixar backup completo</button>
+              <button id="cfg-exp" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs cursor-pointer">Copiar JSON (sem arquivos)</button>
               <label class="btn-ghost px-4 py-2 rounded-full text-xs cursor-pointer">Importar JSON<input id="cfg-imp" type="file" accept="application/json,.json" class="hidden" /></label>
               <button id="cfg-rst" type="button" class="btn-dark px-4 py-2 rounded-full text-xs cursor-pointer">Restaurar padrão</button>
             </div>
           </div>
         </div>
       `;
-      const readSyncInputs = () => {
-        state.settings.sync = { enabled: container.querySelector('#sync-enabled').checked, workspaceId: container.querySelector('#sync-ws').value.trim() || 'miwahub-default', url: container.querySelector('#sync-url').value.trim(), anonKey: container.querySelector('#sync-key').value.trim(), lastSyncAt: sync.lastSyncAt || '' };
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      container.querySelector('#cfg-dl').onclick = async e => {
+        const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Preparando…';
+        try { await downloadBackup(); } finally { btn.disabled = false; btn.textContent = 'Baixar backup completo'; }
       };
-      container.querySelector('#sync-save').onclick = async () => { readSyncInputs(); if (state.settings.sync.enabled) { const ok = await pushCloudState(false); if (!ok) await pullCloudState(false); } renderConfiguracoes(container); };
-      container.querySelector('#sync-pull').onclick = async () => { readSyncInputs(); await pullCloudState(false); };
-      container.querySelector('#sync-push').onclick = async () => { readSyncInputs(); await pushCloudState(false); };
       container.querySelector('#cfg-exp').onclick = () => copyText(JSON.stringify(buildSnapshotPayload()));
       container.querySelector('#cfg-imp').onchange = e => {
         const file = e.target.files?.[0];
@@ -1989,7 +2652,7 @@
         };
         reader.readAsText(file);
       };
-      container.querySelector('#cfg-rst').onclick = () => confirmAction('Restaurar dados padrão?', () => { state = createDefaultData(); saveState(); render(); showToast('Restaurado!'); });
+      container.querySelector('#cfg-rst').onclick = () => confirmAction(CLOUD_ON ? 'Restaurar os dados de exemplo? Isso apaga seus dados em todos os aparelhos.' : 'Restaurar dados padrão?', () => { state = createDefaultData(); saveState(); render(); showToast('Restaurado!'); });
     }
 
     function renderArquivos(container) {
@@ -2056,7 +2719,7 @@
               if (!title) return;
               if (kind === 'file') {
                 const file = document.getElementById('ai-file')?.files?.[0];
-                if (!file) return;
+                if (!file || !cloudFileOk(file)) return;
                 const reader = new FileReader();
                 reader.onload = r => {
                   folder.items.unshift({
@@ -2078,6 +2741,7 @@
                 const vUrl = document.getElementById('ai-video-url')?.value.trim() || '';
                 if (!vFile && !vUrl) { showToast('Envie um vídeo ou cole um link.'); return; }
                 if (vFile) {
+                  if (!cloudFileOk(vFile)) return;
                   const reader = new FileReader();
                   reader.onload = r => {
                     folder.items.unshift({
@@ -2226,6 +2890,7 @@
             viewer.classList.remove('hidden');
             const isPdf = (it.mime || '').includes('pdf') || (it.fileName || '').toLowerCase().endsWith('.pdf');
             viewer.innerHTML = `<div class="flex justify-between items-center"><strong class="text-xs">${it.title}</strong><div class="flex gap-2"><a href="${it.dataUrl}" download="${it.fileName}" class="btn-primary px-3 py-1 rounded-full text-xs">Baixar</a><button id="close-fv" type="button" class="btn-dark px-2.5 py-1 rounded-full text-xs cursor-pointer">Fechar</button></div></div>${isPdf ? `<iframe src="${it.dataUrl}" class="w-full h-[520px] rounded-xl bg-white"></iframe>` : `<img src="${it.dataUrl}" class="max-h-[520px] mx-auto rounded-xl" />`}`;
+            if (cloud.downloads) viewer.querySelector('a[download]').onclick = ev => { ev.preventDefault(); saveFileToDevice(it); };
             viewer.querySelector('#close-fv').onclick = () => viewer.classList.add('hidden');
           });
           container.querySelectorAll('[data-edit-fi]').forEach(b => b.onclick = () => {
@@ -2549,12 +3214,16 @@
           <h3 class="font-bold text-lg mb-3">${isEdit ? 'Editar nota' : 'Nova nota'} · ${dateKey}</h3>
           <form id="cn-form" class="space-y-3">
             <input id="cn-title" required value="${isEdit ? String(existingNote.title || '').replace(/"/g, '&quot;') : ''}" placeholder="Ex: Entregar rascunho" class="pill-input" />
-            <input id="cn-time" type="time" value="${isEdit ? (existingNote.time || '18:00') : '18:00'}" class="pill-input" />
-            <div class="flex items-center gap-2">
+            ${isEdit ? `<input id="cn-date" type="date" required aria-label="Dia" value="${existingNote.dateKey}" class="pill-input" />` : ''}
+            <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs font-bold">Cor:</span>
               ${noteColors.map(col => `
                 <button type="button" data-cn-col="${col}" class="w-7 h-7 rounded-full border-2 cursor-pointer ${selectedColor === col ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}" style="background:${col};"></button>
               `).join('')}
+              <label id="cn-color-wrap" title="Escolher cor personalizada" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer hover:bg-black/5" style="border-color: ${noteColors.includes(selectedColor) ? 'var(--border)' : 'var(--text-main)'}; background: var(--panel-bg);">
+                <input id="cn-color-custom" type="color" value="${/^#[0-9a-fA-F]{6}$/.test(selectedColor) ? selectedColor : noteColors[0]}" class="w-5 h-5 rounded-full cursor-pointer border-0 bg-transparent p-0" />
+                <span>Personalizada</span>
+              </label>
             </div>
             <div class="flex gap-2 pt-1">
               <button type="submit" class="btn-primary flex-1 py-2.5 rounded-xl text-xs cursor-pointer">${isEdit ? 'Salvar' : 'Adicionar'}</button>
@@ -2562,31 +3231,34 @@
             </div>
           </form>
         `);
-        document.querySelectorAll('[data-cn-col]').forEach(btn => {
-          btn.onclick = () => {
-            selectedColor = btn.dataset.cnCol;
+        const customCol = document.getElementById('cn-color-custom');
+        const syncNoteColor = () => {
             document.querySelectorAll('[data-cn-col]').forEach(b => {
               b.className = `w-7 h-7 rounded-full border-2 cursor-pointer ${b.dataset.cnCol === selectedColor ? 'border-[#1e1b1e] scale-110' : 'border-transparent'}`;
             });
-          };
+            document.getElementById('cn-color-wrap').style.borderColor = noteColors.includes(selectedColor) ? 'var(--border)' : 'var(--text-main)';
+        };
+        document.querySelectorAll('[data-cn-col]').forEach(btn => {
+          btn.onclick = () => { selectedColor = btn.dataset.cnCol; customCol.value = selectedColor; syncNoteColor(); };
         });
+        customCol.oninput = () => { selectedColor = customCol.value; syncNoteColor(); };
         document.getElementById('cn-form').onsubmit = ev => {
           ev.preventDefault();
           const title = document.getElementById('cn-title').value.trim();
-          const time = document.getElementById('cn-time').value || '';
           if (!title) return;
           if (isEdit) {
-            existingNote.title = title; existingNote.time = time; existingNote.color = selectedColor;
+            pushStudioUndo(); existingNote.dateKey = document.getElementById('cn-date').value || dateKey; existingNote.title = title; existingNote.color = selectedColor;
           } else {
-            state.calendarNotes.push({ id: 'cn' + Date.now(), dateKey, time, title, color: selectedColor });
+            state.calendarNotes.push({ id: 'cn' + Date.now(), dateKey, title, color: selectedColor });
           }
           saveState(); closeModal(); renderCalendario(container);
         };
         const delBtn = document.getElementById('cn-del');
-        if (delBtn) delBtn.onclick = () => {
+        if (delBtn) delBtn.onclick = () => confirmAction(`Excluir a nota "${escHtml(existingNote.title)}"?`, () => {
+          pushStudioUndo();
           state.calendarNotes = state.calendarNotes.filter(n => n.id !== existingNote.id);
-          saveState(); closeModal(); renderCalendario(container);
-        };
+          saveState(); renderCalendario(container); showToast('Nota excluída!');
+        }, 'Excluir');
       };
 
       const cells = [];
@@ -2599,8 +3271,8 @@
             <div class="text-[11px] font-extrabold opacity-75">${d}</div>
             <div class="space-y-1 flex-1">
               ${dayNotes.map(n => `
-                <div data-cal-note="${n.id}" class="text-[10px] font-bold px-2 py-1 rounded-lg truncate text-[#1e1b1e]" style="background:${n.color || '#f4d5df'};">
-                  ${n.time ? `${n.time} · ` : ''}${n.title}
+                <div data-cal-note="${n.id}" class="cursor-grab select-none text-[10px] font-bold px-2 py-1 rounded-lg truncate" style="background:${n.color || '#f4d5df'}; color:${textOn(n.color)};">
+                  ${n.title}
                 </div>
               `).join('')}
             </div>
@@ -2613,7 +3285,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h1 class="text-2xl font-extrabold capitalize">${monthLabel}</h1>
-              <p class="text-xs" style="color: var(--text-muted);">Clique em um dia para adicionar ou editar notas.</p>
+              <p class="text-xs" style="color: var(--text-muted);">Clique em um dia para adicionar uma nota. Arraste uma nota para mudar de dia (no celular, segure e arraste).</p>
             </div>
             <div class="flex items-center gap-2">
               <button id="cal-prev" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">‹</button>
@@ -2640,6 +3312,71 @@
           const note = state.calendarNotes.find(n => n.id === el.dataset.calNote);
           if (note) openNoteModal(note.dateKey, note);
         };
+        el.oncontextmenu = e => e.preventDefault();
+        el.onpointerdown = e => {
+          if (e.button !== 0) return;
+          const touch = e.pointerType !== 'mouse', sx = e.clientX, sy = e.clientY, box = el.getBoundingClientRect();
+          let ghost = null, overDay = null;
+          const mark = day => {
+            if (overDay) overDay.style.outline = '';
+            overDay = day;
+            if (overDay) overDay.style.outline = '2px dashed var(--text-main)';
+          };
+          const lift = () => {
+            ghost = el.cloneNode(true);
+            ghost.removeAttribute('data-cal-note');
+            ghost.style.cssText += `position:fixed;left:${box.left}px;top:${box.top}px;width:${Math.max(box.width, 90)}px;z-index:80;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.25);`;
+            document.body.appendChild(ghost);
+            el.style.opacity = '0.35';
+          };
+          // No toque, só arrasta depois de segurar; assim a página continua rolando normalmente.
+          const hold = touch ? setTimeout(lift, 280) : null;
+          const move = ev => {
+            if (ev.pointerId !== e.pointerId) return;
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            if (!ghost) {
+              if (Math.hypot(dx, dy) < (touch ? 10 : 5)) return;
+              if (touch) { end(); return; }
+              lift();
+            }
+            ghost.style.transform = `translate(${dx}px, ${dy}px)`;
+            const under = document.elementFromPoint(ev.clientX, ev.clientY);
+            mark(under ? under.closest('[data-cal-day]') : null);
+          };
+          const end = () => {
+            clearTimeout(hold);
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', drop);
+            window.removeEventListener('pointercancel', end);
+            window.removeEventListener('keydown', esc);
+            el.removeEventListener('touchmove', noScroll);
+            if (ghost) ghost.remove();
+            el.style.opacity = '';
+            mark(null);
+          };
+          const drop = ev => {
+            if (ev.pointerId !== e.pointerId) return;
+            const dragged = !!ghost, day = overDay && overDay.dataset.calDay;
+            end();
+            if (!dragged) return;
+            const block = c => { c.stopPropagation(); c.preventDefault(); };
+            window.addEventListener('click', block, true);
+            setTimeout(() => window.removeEventListener('click', block, true), 60);
+            const note = state.calendarNotes.find(n => n.id === el.dataset.calNote);
+            if (!note || !day || day === note.dateKey) return;
+            pushStudioUndo();
+            note.dateKey = day;
+            saveState(); renderCalendario(container);
+            showToast(`Movido para ${day.split('-').reverse().slice(0, 2).join('/')}`);
+          };
+          const esc = k => { if (k.key === 'Escape') end(); };
+          const noScroll = t => { if (ghost && t.cancelable) t.preventDefault(); };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', drop);
+          window.addEventListener('pointercancel', end);
+          window.addEventListener('keydown', esc);
+          el.addEventListener('touchmove', noScroll, { passive: false });
+        };
       });
     }
 
@@ -2647,7 +3384,7 @@
       if (!Array.isArray(state.boardsList)) {
         state.boardsList = [
           {
-            id: 'brd-' + Date.now(),
+            id: 'brd-inicial',
             name: 'Desenvolvimento do jogo',
             description: 'Conceito, personagens, gameplay e referências visuais.',
             color: '#e5dcf5',
@@ -3039,7 +3776,7 @@
                 `;
               }).join('')}
             </div>
-            <div class="absolute bottom-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/80 text-[#57534e] border border-black/10 pointer-events-none">
+            <div class="hidden md:block absolute bottom-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/80 text-[#57534e] border border-black/10 pointer-events-none">
               Dica: Arraste com o botão esquerdo para selecionar vários · Alt+Arraste ou botão do meio move a tela · Ctrl+V cola imagens
             </div>
           </div>
@@ -3150,6 +3887,20 @@
       container.querySelector('#brd-zoom-reset').onclick = () => { boardViewport.x = 0; boardViewport.y = 0; applyZoom(1); };
       stageWrap.onwheel = e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); applyZoom(boardViewport.zoom + (e.deltaY < 0 ? 0.1 : -0.1)); } };
 
+      const pinchInfo = e => {
+        const [a, b] = e.touches, rc = stageWrap.getBoundingClientRect();
+        return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - rc.left, y: (a.clientY + b.clientY) / 2 - rc.top };
+      };
+      stageWrap.ontouchstart = e => { if (e.touches.length === 2) { const p = pinchInfo(e); boardPinch = { ...p, vx: boardViewport.x, vy: boardViewport.y, z: boardViewport.zoom }; } };
+      stageWrap.ontouchmove = e => {
+        if (!boardPinch || e.touches.length !== 2) return;
+        const p = pinchInfo(e), z = Math.max(0.35, Math.min(2.5, boardPinch.z * p.d / boardPinch.d));
+        boardViewport.x = p.x - (boardPinch.x - boardPinch.vx) / boardPinch.z * z;
+        boardViewport.y = p.y - (boardPinch.y - boardPinch.vy) / boardPinch.z * z;
+        applyZoom(z);
+      };
+      stageWrap.ontouchend = stageWrap.ontouchcancel = e => { if (!e.touches.length) setTimeout(() => { boardPinch = null; }, 0); };
+
       const actFront = container.querySelector('#brd-act-front');
       if (actFront) actFront.onclick = () => {
         let z = getMaxZ();
@@ -3177,13 +3928,16 @@
         selectedBoardItemIds = clones; touchBoard(); renderBoards(container); showToast('Duplicado!');
       };
       const actDel = container.querySelector('#brd-act-del');
-      if (actDel) actDel.onclick = () => {
-        pushBoardHistory();
+      const confirmDeleteItems = () => {
         const rmSet = new Set(selectedBoardItemIds);
-        board.items = board.items.filter(it => !rmSet.has(it.id));
-        board.connections = board.connections.filter(c => !rmSet.has(c.fromId) && !rmSet.has(c.toId));
-        selectedBoardItemIds = []; touchBoard(); renderBoards(container); showToast('Item excluído!');
+        confirmAction(rmSet.size > 1 ? `Excluir os ${rmSet.size} itens selecionados?` : 'Excluir este item do board?', () => {
+          pushBoardHistory();
+          board.items = board.items.filter(it => !rmSet.has(it.id));
+          board.connections = board.connections.filter(c => !rmSet.has(c.fromId) && !rmSet.has(c.toId));
+          selectedBoardItemIds = []; touchBoard(); renderBoards(container); showToast(rmSet.size > 1 ? 'Itens excluídos!' : 'Item excluído!');
+        }, 'Excluir');
       };
+      if (actDel) actDel.onclick = confirmDeleteItems;
 
       const refreshConnSvg = () => {
         const connSvg = container.querySelector('#brd-conn-svg');
@@ -3271,12 +4025,13 @@
         const startBx = (e.clientX - rect.left - boardViewport.x) / boardViewport.zoom;
         const startBy = (e.clientY - rect.top - boardViewport.y) / boardViewport.zoom;
         const sx = e.clientX, sy = e.clientY, ox = boardViewport.x, oy = boardViewport.y;
-        const isPanAction = boardTool === 'pan' || isMiddlePan || e.altKey;
+        const isPanAction = boardTool === 'pan' || isMiddlePan || e.altKey || e.pointerType === 'touch';
         const useMarquee = !isPanAction && e.button === 0;
         const marqueeEl = container.querySelector('#brd-marquee-box');
         if (isPanAction) stageWrap.style.cursor = 'grabbing';
         let moved = false, marqueeActive = false;
         const onMove = ev => {
+          if (boardPinch) { moved = true; return; }
           const dx = ev.clientX - sx, dy = ev.clientY - sy;
           if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
           if (useMarquee) {
@@ -3548,6 +4303,7 @@
         const activeTag = (document.activeElement && document.activeElement.tagName) || '';
         const isEditingText = document.activeElement && document.activeElement.isContentEditable;
         if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        if (!document.getElementById('modal-overlay').classList.contains('hidden')) return;
         const isMod = e.ctrlKey || e.metaKey;
         if (isMod && e.key.toLowerCase() === 'z' && !e.shiftKey && !isEditingText) {
           if (boardHistory.length) {
@@ -3582,8 +4338,8 @@
           }
         }
         if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditingText) {
-          if (selectedConnId) { e.preventDefault(); pushBoardHistory(); board.connections = board.connections.filter(c => c.id !== selectedConnId); selectedConnId = null; touchBoard(); renderBoards(container); showToast('Seta excluída!'); return; }
-          if (selectedBoardItemIds.length) { e.preventDefault(); pushBoardHistory(); const rmSet = new Set(selectedBoardItemIds); board.items = board.items.filter(it => !rmSet.has(it.id)); board.connections = board.connections.filter(c => !rmSet.has(c.fromId) && !rmSet.has(c.toId)); selectedBoardItemIds = []; touchBoard(); renderBoards(container); showToast('Item excluído!'); }
+          if (selectedConnId) { e.preventDefault(); const cid = selectedConnId; confirmAction('Excluir esta seta?', () => { pushBoardHistory(); board.connections = board.connections.filter(c => c.id !== cid); selectedConnId = null; touchBoard(); renderBoards(container); showToast('Seta excluída!'); }, 'Excluir'); return; }
+          if (selectedBoardItemIds.length) { e.preventDefault(); confirmDeleteItems(); }
         }
       };
 
@@ -3618,6 +4374,7 @@
           const sx = e.clientX, sy = e.clientY;
           let moved = false;
           const onMove = ev => {
+            if (boardPinch) return;
             const dx = (ev.clientX - sx) / boardViewport.zoom;
             const dy = (ev.clientY - sy) / boardViewport.zoom;
             if (Math.abs(dx) > 3 || Math.abs(dy) > 3) { if (!moved) pushBoardHistory(); moved = true; }
@@ -3712,7 +4469,32 @@
     };
     const loginFormEl = document.getElementById('login-form');
     if (loginFormEl) loginFormEl.onsubmit = window.doDesignerLogin;
-    document.getElementById('btn-logout').onclick = () => { setAuthenticated(false); render(); showToast('Você saiu.'); };
+    if (HOST && HOST.auth) {
+      const mail = document.getElementById('login-email'), pass = document.getElementById('login-password'), btn = document.getElementById('btn-login-submit');
+      const note = document.getElementById('login-note');
+      mail.value = pass.value = ''; mail.autocomplete = 'username'; pass.autocomplete = 'current-password';
+      note.textContent = 'Use o e-mail e a senha que você criou no Supabase.';
+      btn.type = 'submit'; btn.removeAttribute('onclick');
+      loginFormEl.removeAttribute('onsubmit');
+      loginFormEl.onsubmit = async e => {
+        e.preventDefault();
+        btn.disabled = true; btn.textContent = 'Entrando…';
+        const problem = await HOST.auth.login(mail.value.trim(), pass.value);
+        if (!problem) { location.reload(); return; }
+        note.textContent = problem; note.style.color = '#dc2626';
+        btn.disabled = false; btn.textContent = 'Entrar no estúdio';
+      };
+      HOST.auth.onSignedOut = () => render();
+    }
+    document.getElementById('btn-logout').onclick = async () => {
+      if (HOST && HOST.auth) {
+        if (cloud.dirty) await Promise.race([pushCloud(), new Promise(ok => setTimeout(ok, 6000))]);
+        const leave = async () => { cloud.col = null; await HOST.auth.logout(); try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} location.reload(); };
+        if (cloud.dirty) confirmAction('Há alterações que ainda não subiram para a nuvem. Sair agora apaga essas alterações.', leave);
+        else leave();
+        return;
+      } setAuthenticated(false); render(); showToast('Você saiu.');
+    };
     document.getElementById('btn-toggle-sidebar').onclick = () => { sidebarOpen = !sidebarOpen; render(); };
     document.getElementById('btn-toggle-theme').onclick = () => { state.settings.darkMode = !state.settings.darkMode; saveState(); applyTheme(); };
     document.getElementById('modal-close-btn').onclick = closeModal;
@@ -3721,7 +4503,14 @@
       document.querySelectorAll('[data-ff-menu], [data-task-menu], [data-dt-menu], [data-brd-menu], [data-ord-menu], #ff-plus-menu').forEach(m => m.classList.add('hidden'));
     });
 
-    render();
-    pullCloudState(true);
+    const hot = window.claude && window.claude.hot;
+    if (hot && hot.snapshot) hot.snapshot(() => ({ route: currentRoute, board: activeBoardId, folder: selectedFileFolderId, order: selectedOrderId }));
+    const boot = d => {
+      if (d && d.route) { currentRoute = d.route; activeBoardId = d.board || null; selectedFileFolderId = d.folder || null; selectedOrderId = d.order || null; }
+      render();
+    };
+    boot(hot && hot.data);
+    if (hot && hot.ready) hot.ready(boot);
+    startCloud();
   </script>
 </body></html>
