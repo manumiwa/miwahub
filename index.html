@@ -10,15 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="MiwaHub">
   <title>MiwaHub - Estúdio Criativo</title>
-  <link rel="stylesheet" href="estilo.css">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" href="icone-192.png">
-  <link rel="apple-touch-icon" href="icone-180.png">
-  <meta name="theme-color" content="#f4d5df">
-  <meta name="robots" content="noindex">
-  <script src="config.js"></script>
-  <script src="supabase.js"></script>
-  <script src="nuvem.js"></script>
+  <meta name="claude:search" content="MiwaHub, painel de gestão para um estúdio de design criativo. Organiza pedidos, arquivos, boards visuais, tarefas do dia e da semana, calendário, projetos, clientes, financeiro, entregas e contratos. Visual em tons pastel com menu lateral e modo escuro; funciona como um CRM ou hub de produtividade para freelancers.">
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
@@ -200,6 +193,8 @@
       border-color: #1e1b1e;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231e1b1e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.4 4.9 9l5-6'/%3E%3C/svg%3E");
     }
+    .sorting > * { cursor: grab; outline: 2px dashed var(--text-muted); outline-offset: 2px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .sorting > * * { cursor: grab !important; }
     [data-bedit]:empty::before {
       content: attr(data-placeholder);
       color: rgba(30, 27, 30, 0.45);
@@ -220,7 +215,7 @@
       .print-sheet { box-shadow: none !important; border: none !important; }
     }
   </style>
-</head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-4{bottom:1rem}.right-3{right:0.75rem}.right-4{right:1rem}.top-3{top:0.75rem}.left-0{left:0px}.right-0{right:0px}.top-0{top:0px}.top-8{top:2rem}.top-7{top:1.75rem}.bottom-8{bottom:2rem}.bottom-9{bottom:2.25rem}.bottom-1{bottom:0.25rem}.bottom-3{bottom:0.75rem}.left-3{left:0.75rem}.right-1{right:0.25rem}.z-50{z-index:50}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-30{z-index:30}.z-20{z-index:20}.mx-auto{margin-left:auto;margin-right:auto}.mx-0\.5{margin-left:0.125rem;margin-right:0.125rem}.mx-1{margin-left:0.25rem;margin-right:0.25rem}.mb-1{margin-bottom:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-auto{margin-top:auto}.ml-auto{margin-left:auto}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-14{height:3.5rem}.h-2\.5{height:0.625rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-1\.5{height:0.375rem}.h-7{height:1.75rem}.h-6{height:1.5rem}.h-28{height:7rem}.h-32{height:8rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-\[4000px\]{height:4000px}.h-\[calc\(100dvh-112px\)\]{height:calc(100dvh - 112px)}.max-h-\[90vh\]{max-height:90vh}.min-h-dvh{min-height:100dvh}.min-h-\[560px\]{min-height:560px}.w-14{width:3.5rem}.w-2\.5{width:0.625rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-full{width:100%}.w-1\.5{width:0.375rem}.w-36{width:9rem}.w-7{width:1.75rem}.w-28{width:7rem}.w-6{width:1.5rem}.w-40{width:10rem}.w-11{width:2.75rem}.w-4{width:1rem}.w-\[4000px\]{width:4000px}.w-auto{width:auto}.w-px{width:1px}.min-w-0{min-width:0px}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.origin-top-left{transform-origin:top left}.cursor-pointer{cursor:pointer}.cursor-grab{cursor:grab}.cursor-default{cursor:default}.cursor-se-resize{cursor:se-resize}.select-none{-webkit-user-select:none;user-select:none}.select-text{-webkit-user-select:text;user-select:text}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-1\.5{gap:0.375rem}.gap-4{gap:1rem}.gap-0\.5{gap:0.125rem}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-visible{overflow:visible}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.rounded-lg{border-radius:0.5rem}.rounded{border-radius:0.25rem}.border{border-width:1px}.border-0{border-width:0px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-l{border-left-width:1px}.border-\[\#1e1b1e\]{--tw-border-opacity:1;border-color:rgb(30 27 30 / var(--tw-border-opacity, 1))}.border-\[\#e7e5e4\]{--tw-border-opacity:1;border-color:rgb(231 229 228 / var(--tw-border-opacity, 1))}.border-black\/15{border-color:rgb(0 0 0 / 0.15)}.border-\[\#3b82f6\]{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.border-black\/10{border-color:rgb(0 0 0 / 0.1)}.border-black\/20{border-color:rgb(0 0 0 / 0.2)}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.bg-\[\#1e1b1e\]{--tw-bg-opacity:1;background-color:rgb(30 27 30 / var(--tw-bg-opacity, 1))}.bg-black\/60{background-color:rgb(0 0 0 / 0.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-black\/25{background-color:rgb(0 0 0 / 0.25)}.bg-white\/80{background-color:rgb(255 255 255 / 0.8)}.bg-\[\#3b82f6\]\/20{background-color:rgb(59 130 246 / 0.2)}.bg-black\/10{background-color:rgb(0 0 0 / 0.1)}.bg-transparent{background-color:transparent}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-1\.5{padding:0.375rem}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-3\.5{padding:0.875rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.pb-1{padding-bottom:0.25rem}.pt-0\.5{padding-top:0.125rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pl-1{padding-left:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.font-serif{font-family:ui-serif, Georgia, Cambria, "Times New Roman", Times, serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[9px\]{font-size:9px}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.font-black{font-weight:900}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.text-\[\#1e1b1e\]{--tw-text-opacity:1;color:rgb(30 27 30 / var(--tw-text-opacity, 1))}.text-\[\#57534e\]{--tw-text-opacity:1;color:rgb(87 83 78 / var(--tw-text-opacity, 1))}.text-\[\#faf8f5\]{--tw-text-opacity:1;color:rgb(250 248 245 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.line-through{-webkit-text-decoration-line:line-through;text-decoration-line:line-through}.accent-\[\#1e1b1e\]{accent-color:#1e1b1e}.opacity-70{opacity:0.7}.opacity-55{opacity:0.55}.opacity-60{opacity:0.6}.opacity-50{opacity:0.5}.opacity-0{opacity:0}.opacity-75{opacity:0.75}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-black\/10:hover{background-color:rgb(0 0 0 / 0.1)}.hover\:bg-black\/5:hover{background-color:rgb(0 0 0 / 0.05)}.hover\:bg-\[\#faf8f5\]:hover{--tw-bg-opacity:1;background-color:rgb(250 248 245 / var(--tw-bg-opacity, 1))}.hover\:bg-red-500\/10:hover{background-color:rgb(239 68 68 / 0.1)}.hover\:opacity-100:hover{opacity:1}.active\:cursor-grabbing:active{cursor:grabbing}@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 768px){.md\:w-52{width:13rem}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:flex-col{flex-direction:column}.md\:overflow-visible{overflow:visible}.md\:border-b-0{border-bottom-width:0px}.md\:border-r{border-right-width:1px}.md\:p-4{padding:1rem}.md\:pb-0{padding-bottom:0px}}@media (min-width: 1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}@media (min-width: 1280px){.xl\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.xl\:grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}.xl\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}}.\[\&_li\]\:my-0\.5 li{margin-top:0.125rem;margin-bottom:0.125rem}.\[\&_ol\]\:list-decimal ol{list-style-type:decimal}.\[\&_ol\]\:pl-5 ol{padding-left:1.25rem}.\[\&_ul\]\:list-disc ul{list-style-type:disc}.\[\&_ul\]\:pl-5 ul{padding-left:1.25rem}</style></head>
 <body>
   <div class="min-h-dvh flex flex-col md:flex-row">
     <!-- Barra Lateral -->
@@ -631,6 +626,7 @@
     let inMemoryAuth = true;
     let sidebarOpen = true;
     const navOpen = {};
+    let sortMode = null; // rota em que "Editar ordem" está ligado
     let calMonthOffset = 0;
 
     function isAuthenticated() {
@@ -1121,6 +1117,104 @@
     const escHtml = t => String(t ?? '').replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
     const PALETTE_KEYS = [['primary', 'Principal'], ['secondary', 'Secundária'], ['accent', 'Destaque'], ['lavender', 'Lavanda']];
     const sameColors = (a, b) => PALETTE_KEYS.every(([k]) => String(a[k]).toLowerCase() === String(b[k]).toLowerCase());
+    // Reordenar arrastando, com mouse ou toque (segurar e arrastar).
+    // Move os vizinhos, não o item arrastado: tirar do lugar o item sob o dedo cancela o toque.
+    const slideItem = (box, chip, target) => {
+      const list = [...box.children];
+      if (list.indexOf(target) > list.indexOf(chip)) while (target.compareDocumentPosition(chip) & 2) chip.before(chip.nextElementSibling);
+      else while (target.compareDocumentPosition(chip) & 4) chip.after(chip.previousElementSibling);
+    };
+    const isSorting = () => sortMode === currentRoute;
+    const sortButton = count => count < 2 ? '' : `<button type="button" data-sort-toggle aria-pressed="${isSorting()}" class="${isSorting() ? 'btn-dark' : 'btn-ghost'} shrink-0 px-4 py-2 rounded-full text-xs font-bold cursor-pointer">${isSorting() ? 'Concluir' : 'Editar ordem'}</button>`;
+    const sortHint = () => isSorting() ? `<p role="status" class="text-xs font-bold mt-1">Arraste para mudar a ordem${matchMedia('(pointer: coarse)').matches ? ' (segure e arraste)' : ''}. Quando terminar, toque em Concluir.</p>` : '';
+    document.addEventListener('click', e => {
+      if (!e.target.closest('[data-sort-toggle]')) return;
+      const typed = ['pz-name', 'pz-tagline'].map(id => [id, document.getElementById(id)?.value]), y = window.scrollY;
+      sortMode = isSorting() ? null : currentRoute;
+      render();
+      typed.forEach(([id, v]) => { const f = document.getElementById(id); if (f && v !== undefined) f.value = v; });
+      window.scrollTo(0, y);
+      const btn = document.querySelector('[data-sort-toggle]');
+      if (btn) btn.focus({ preventScroll: true });
+    });
+    function makeSortable(box, onDrop) {
+      if (!isSorting()) return;
+      box.classList.add('sorting');
+      // Enquanto organiza, tocar no cartão não abre nem edita nada.
+      box.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); }, true);
+      [...box.children].forEach(chip => {
+        chip.oncontextmenu = e => e.preventDefault();
+        chip.ondragstart = e => e.preventDefault();
+        chip.onpointerdown = e => {
+          if (e.button !== 0) return;
+          const touch = e.pointerType !== 'mouse', sx = e.clientX, sy = e.clientY;
+          let on = false, px = sx, py = sy, roll = null;
+          // Perto da borda, a página rola sozinha para alcançar itens fora da tela.
+          const edge = () => {
+            const step = py < 80 && py < sy - 24 ? -10 : py > innerHeight - 80 && py > sy + 24 ? 10 : 0;
+            if (!step) return;
+            window.scrollBy(0, step); document.getElementById('app-content').scrollBy(0, step);
+            place();
+          };
+          const lift = () => { on = true; roll = setInterval(edge, 16); chip.style.opacity = '0.55'; chip.style.outline = '2px dashed var(--text-main)'; };
+          const hold = touch ? setTimeout(lift, 280) : null;
+          const move = ev => {
+            if (ev.pointerId !== e.pointerId) return;
+            if (!on) {
+              if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < (touch ? 10 : 5)) return;
+              if (touch) { end(); return; }
+              lift();
+            }
+            px = ev.clientX; py = ev.clientY; place();
+          };
+          const place = () => {
+            const under = document.elementFromPoint(px, py);
+            const target = under && [...box.children].find(x => x.contains(under));
+            if (!target || target === chip) return;
+            const t = target.getBoundingClientRect(), c0 = chip.getBoundingClientRect(), list = [...box.children];
+            const forward = list.indexOf(target) > list.indexOf(chip), sameRow = Math.abs(t.top - c0.top) < 8, sameCol = t.height > 80 && Math.abs(t.left - c0.left) < 8;
+            const past = sameRow ? px > t.left + t.width / 2 : py > t.top + t.height / 2;
+            if ((!sameRow && !sameCol) || past === forward) slideItem(box, chip, target);
+          };
+          const end = () => {
+            clearTimeout(hold); clearInterval(roll);
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', drop);
+            window.removeEventListener('pointercancel', drop);
+            chip.removeEventListener('touchmove', noScroll);
+            chip.style.opacity = chip.style.outline = '';
+          };
+          const drop = ev => {
+            if (ev.pointerId !== e.pointerId) return;
+            end();
+            if (!on) return;
+            const block = k => { k.stopPropagation(); k.preventDefault(); };
+            window.addEventListener('click', block, true);
+            setTimeout(() => window.removeEventListener('click', block, true), 60);
+            onDrop();
+          };
+          const noScroll = t => { if (on && t.cancelable) t.preventDefault(); };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', drop);
+          window.addEventListener('pointercancel', drop);
+          chip.addEventListener('touchmove', noScroll, { passive: false });
+        };
+      });
+    }
+    // Cartões de uma lista do state (boards, pastas, projetos, clientes); cada um traz data-sort-id.
+    function makeListSortable(box, key) {
+      if (!box || box.children.length < 2) return;
+      makeSortable(box, () => {
+        const all = state[key], byId = new Map(all.map(x => [String(x.id), x]));
+        const ids = [...box.children].map(x => x.dataset.sortId).filter(id => byId.has(id)), shown = new Set(ids);
+        // Com filtro ligado, só os visíveis trocam de lugar entre si.
+        const next = all.map(x => shown.has(String(x.id)) ? byId.get(ids.shift()) : x);
+        if (next.every((x, i) => x === all[i])) return;
+        pushStudioUndo();
+        state[key] = next;
+        saveState();
+      });
+    }
     function applyTheme() {
       const root = document.documentElement;
       const c = (state.settings && state.settings.colors) || PRESET_THEMES.angel;
@@ -1194,6 +1288,7 @@
       loginEl.classList.add('hidden'); loginEl.classList.remove('flex');
       logoutBtn.classList.remove('hidden');
 
+      if (!isSorting()) sortMode = null;
       renderSidebar();
       const aside = document.querySelector('aside');
       if (aside) aside.classList.toggle('hidden', !sidebarOpen);
@@ -1476,21 +1571,21 @@
       container.innerHTML = `
         <div class="space-y-4">
           <div class="flex flex-wrap items-end justify-between gap-2">
-            <div><h1 class="text-2xl font-extrabold">Gestão de <span style="color: var(--primary);">Pedidos</span></h1></div>
-            <button id="btn-new-order" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo Pedido</button>
+            <div><h1 class="text-2xl font-extrabold">Gestão de <span style="color: var(--primary);">Pedidos</span></h1>${sortHint()}</div>
+            <div class="flex flex-wrap gap-2">${sortButton(list.length)}<button id="btn-new-order" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo Pedido</button></div>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" data-ost="todos" class="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${orderStageFilter === 'todos' ? 'btn-primary' : 'btn-dark'}">Todos (${state.orders.length})</button>
             ${ORDER_STAGES.map(st => `<button type="button" data-ost="${st.id}" class="px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${orderStageFilter === st.id ? 'btn-primary' : 'btn-dark'}">${stageLabels[st.id] || st.label}</button>`).join('')}
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div id="ord-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             ${list.map(o => {
               const orderTypes = Array.isArray(o.deliveryTypes) && o.deliveryTypes.length
                 ? o.deliveryTypes
                 : String(o.deliveryType || '').split(',').map(s => s.trim()).filter(Boolean);
               const primaryTypeColor = orderTypes.length ? getDeliveryColor(orderTypes[0]) : 'var(--primary)';
               return `
-              <article draggable="true" data-ord-card="${o.id}" class="panel-card-strong p-5 flex flex-col gap-3 relative overflow-hidden cursor-grab active:cursor-grabbing transition">
+              <article data-sort-id="${o.id}" class="panel-card-strong p-5 flex flex-col gap-3 relative overflow-hidden">
                 <div class="h-1.5 w-full absolute top-0 left-0" style="background:${primaryTypeColor};"></div>
                 <div class="flex justify-between items-start gap-2 pt-0.5">
                   <div class="min-w-0">
@@ -1582,46 +1677,7 @@
         };
       });
 
-      const moveOrderById = (fromId, toId) => {
-        if (!fromId || !toId || fromId === toId) return;
-        const fromIdx = state.orders.findIndex(x => x.id === fromId);
-        const toIdx = state.orders.findIndex(x => x.id === toId);
-        if (fromIdx === -1 || toIdx === -1) return;
-        pushStudioUndo();
-        const [moved] = state.orders.splice(fromIdx, 1);
-        state.orders.splice(toIdx, 0, moved);
-        saveState();
-        renderPedidos(container);
-        showToast('Ordem dos pedidos atualizada!');
-      };
-
-      let draggedOrderId = null;
-      container.querySelectorAll('[data-ord-card]').forEach(card => {
-        const id = card.dataset.ordCard;
-        card.ondragstart = e => {
-          if (e.target.closest('button, a, input, select, textarea')) { e.preventDefault(); return; }
-          draggedOrderId = id;
-          card.classList.add('opacity-60');
-          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/miwahub-ord', id); } catch {}
-        };
-        card.ondragend = () => {
-          draggedOrderId = null;
-          card.classList.remove('opacity-60');
-          container.querySelectorAll('[data-ord-card]').forEach(c => { c.style.outline = ''; });
-        };
-        card.ondragover = e => {
-          e.preventDefault();
-          card.style.outline = '2px dashed #1e1b1e';
-        };
-        card.ondragleave = () => { card.style.outline = ''; };
-        card.ondrop = e => {
-          e.preventDefault();
-          card.style.outline = '';
-          let fromId = draggedOrderId;
-          try { const dt = e.dataTransfer.getData('text/miwahub-ord'); if (dt) fromId = dt; } catch {}
-          moveOrderById(fromId, id);
-        };
-      });
+      makeListSortable(container.querySelector('#ord-grid'), 'orders');
     }
 
     function renderOrderDetail(container, ord) {
@@ -2022,16 +2078,16 @@
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h1 class="text-2xl font-extrabold">Projetos</h1>
-              <p class="text-xs" style="color: var(--text-muted);">Marque os serviços concluídos para atualizar o andamento automaticamente.</p>
+              <p class="text-xs" style="color: var(--text-muted);">Marque os serviços concluídos para atualizar o andamento automaticamente.</p>${sortHint()}
             </div>
-            <button id="prj-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo projeto</button>
+            <div class="flex flex-wrap gap-2">${sortButton(list.length)}<button id="prj-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo projeto</button></div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div id="prj-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             ${list.map(p => {
               const delivs = ensureDeliveries(p);
               const pct = recalcProgress(p);
               return `
-                <article class="panel-card-strong p-5 space-y-3 flex flex-col">
+                <article data-sort-id="${p.id}" class="panel-card-strong p-5 space-y-3 flex flex-col">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <h3 class="font-extrabold text-base truncate">${p.name}</h3>
@@ -2067,6 +2123,7 @@
         </div>
       `;
 
+      makeListSortable(container.querySelector('#prj-grid'), 'projects');
       const addBtn = container.querySelector('#prj-add-btn');
       if (addBtn) addBtn.onclick = () => openProjectModal(null);
       container.querySelectorAll('[data-prj-edit]').forEach(btn => {
@@ -2201,15 +2258,15 @@
           <div class="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h1 class="text-2xl font-extrabold">Clientes</h1>
-              <p class="text-xs" style="color: var(--text-muted);">Acompanhe contatos, canais e status de atendimento.</p>
+              <p class="text-xs" style="color: var(--text-muted);">Acompanhe contatos, canais e status de atendimento.</p>${sortHint()}
             </div>
-            <button id="cli-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo cliente</button>
+            <div class="flex flex-wrap gap-2">${sortButton(list.length)}<button id="cli-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo cliente</button></div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div id="cli-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             ${list.map(c => {
               const meta = statusMeta[c.status] || { label: c.status || 'Novo', bg: 'var(--primary)' };
               return `
-                <article class="panel-card-strong p-5 space-y-3 flex flex-col">
+                <article data-sort-id="${c.id}" class="panel-card-strong p-5 space-y-3 flex flex-col">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                       <h3 class="font-extrabold text-base truncate">${c.name}</h3>
@@ -2229,6 +2286,7 @@
         </div>
       `;
 
+      makeListSortable(container.querySelector('#cli-grid'), 'clients');
       const addBtn = container.querySelector('#cli-add-btn');
       if (addBtn) addBtn.onclick = () => openClientModal(null);
       container.querySelectorAll('[data-cli-edit]').forEach(btn => {
@@ -2425,11 +2483,11 @@
           <div class="space-y-2">
             <div>
               <div class="text-xs font-bold">Paletas</div>
-              <p class="text-[11px]" style="color: var(--text-muted);">Arraste para mudar a ordem (no celular, segure e arraste).</p>
+              ${sortHint()}
             </div>
             <div id="pal-list" class="flex flex-wrap gap-2">
               ${palettes.map(pal => `
-                <div data-pal-chip="${escHtml(pal.id)}" class="btn-ghost rounded-full text-xs font-semibold flex items-center cursor-grab select-none" style="-webkit-touch-callout: none; ${sameColors(pal, c) ? 'border-color: var(--text-main);' : ''}">
+                <div data-pal-chip="${escHtml(pal.id)}" class="btn-ghost rounded-full text-xs font-semibold flex items-center" style="${sameColors(pal, c) ? 'border-color: var(--text-main);' : ''}">
                   <button type="button" data-pal-use="${escHtml(pal.id)}" aria-pressed="${sameColors(pal, c)}" class="pl-3.5 pr-1.5 py-2 cursor-pointer flex items-center gap-2">${paletteDots(pal)}${escHtml(pal.name)}</button>
                   ${pal.preset ? '' : `<button type="button" data-my-pal-edit="${escHtml(pal.id)}" aria-label="Editar paleta ${escHtml(pal.name)}" title="Editar" class="px-1.5 py-2 cursor-pointer opacity-70 hover:opacity-100">✎</button>`}
                   <button type="button" data-pal-del="${escHtml(pal.id)}" aria-label="Apagar paleta ${escHtml(pal.name)}" title="Apagar" class="pl-1.5 pr-3.5 py-2 cursor-pointer opacity-70 hover:opacity-100">✕</button>
@@ -2438,6 +2496,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button id="pz-new-pal" type="button" class="btn-primary px-3.5 py-2 rounded-full text-xs cursor-pointer">+ Criar paleta</button>
+              ${sortButton(palettes.length)}
               ${hiddenPresets.length ? '<button id="pz-pal-back" type="button" class="btn-ghost px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer">Trazer de volta as paletas prontas</button>' : ''}
             </div>
           </div>
@@ -2534,60 +2593,11 @@
       if (bringBack) bringBack.onclick = () => { state.settings.hiddenPresets = []; refresh(); showToast('Paletas prontas de volta!'); };
       const palList = container.querySelector('#pal-list');
       const saveOrder = () => { state.settings.paletteOrder = [...palList.children].map(x => x.dataset.palChip); saveState(); };
-      // Move os vizinhos, não a paleta arrastada: tirar do lugar o item sob o dedo cancela o toque.
-      const slide = (chip, target) => {
-        const list = [...palList.children];
-        if (list.indexOf(target) > list.indexOf(chip)) while (target.compareDocumentPosition(chip) & 2) chip.before(chip.nextElementSibling);
-        else while (target.compareDocumentPosition(chip) & 4) chip.after(chip.previousElementSibling);
-      };
-      palList.querySelectorAll('[data-pal-chip]').forEach(chip => {
-        chip.oncontextmenu = e => e.preventDefault();
-        chip.onkeydown = e => {
+      makeSortable(palList, saveOrder);
+      [...palList.children].forEach(chip => {
+        if (isSorting()) chip.onkeydown = e => {
           const other = e.key === 'ArrowRight' ? chip.nextElementSibling : e.key === 'ArrowLeft' ? chip.previousElementSibling : null;
-          if (other) { e.preventDefault(); slide(chip, other); saveOrder(); }
-        };
-        chip.onpointerdown = e => {
-          if (e.button !== 0) return;
-          const touch = e.pointerType !== 'mouse', sx = e.clientX, sy = e.clientY;
-          let on = false;
-          const lift = () => { on = true; chip.style.opacity = '0.55'; chip.style.outline = '2px dashed var(--text-main)'; };
-          const hold = touch ? setTimeout(lift, 280) : null;
-          const move = ev => {
-            if (ev.pointerId !== e.pointerId) return;
-            if (!on) {
-              if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < (touch ? 10 : 5)) return;
-              if (touch) { end(); return; }
-              lift();
-            }
-            const under = document.elementFromPoint(ev.clientX, ev.clientY);
-            const target = under && under.closest('[data-pal-chip]');
-            if (!target || target === chip) return;
-            const t = target.getBoundingClientRect(), c0 = chip.getBoundingClientRect(), list = [...palList.children];
-            const forward = list.indexOf(target) > list.indexOf(chip), sameRow = Math.abs(t.top - c0.top) < 8, half = ev.clientX > t.left + t.width / 2;
-            if (!sameRow || half === forward) slide(chip, target);
-          };
-          const end = () => {
-            clearTimeout(hold);
-            window.removeEventListener('pointermove', move);
-            window.removeEventListener('pointerup', drop);
-            window.removeEventListener('pointercancel', drop);
-            chip.removeEventListener('touchmove', noScroll);
-            chip.style.opacity = chip.style.outline = '';
-          };
-          const drop = ev => {
-            if (ev.pointerId !== e.pointerId) return;
-            end();
-            if (!on) return;
-            const block = k => { k.stopPropagation(); k.preventDefault(); };
-            window.addEventListener('click', block, true);
-            setTimeout(() => window.removeEventListener('click', block, true), 60);
-            saveOrder();
-          };
-          const noScroll = t => { if (on && t.cancelable) t.preventDefault(); };
-          window.addEventListener('pointermove', move);
-          window.addEventListener('pointerup', drop);
-          window.addEventListener('pointercancel', drop);
-          chip.addEventListener('touchmove', noScroll, { passive: false });
+          if (other) { e.preventDefault(); slideItem(palList, chip, other); saveOrder(); }
         };
       });
       container.querySelectorAll('[data-my-pal-edit]').forEach(b => b.onclick = () => {
@@ -2953,10 +2963,10 @@
       }
       container.innerHTML = `
         <div class="space-y-4">
-          <div class="flex justify-between items-center"><h1 class="text-2xl font-extrabold">Arquivos</h1><button id="ff-add" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Nova pasta</button></div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            ${state.fileFolders.map((f, idx) => `
-              <div draggable="true" data-ff-card="${idx}" class="panel-card-strong overflow-hidden flex flex-col transition">
+          <div class="flex justify-between items-center gap-3"><div><h1 class="text-2xl font-extrabold">Arquivos</h1>${sortHint()}</div><div class="flex flex-wrap gap-2">${sortButton(state.fileFolders.length)}<button id="ff-add" type="button" class="shrink-0 btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Nova pasta</button></div></div>
+          <div id="ff-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${state.fileFolders.map(f => `
+              <div data-sort-id="${f.id}" class="panel-card-strong overflow-hidden flex flex-col">
                 <div data-open-ff="${f.id}" class="h-32 flex items-center justify-center text-4xl font-black cursor-pointer overflow-hidden relative" style="background: var(--lavender); color: #1e1b1e;">
                   ${f.coverUrl ? `<img src="${f.coverUrl}" alt="${f.name.replace(/"/g, '&quot;')}" class="w-full h-full object-cover" style="object-position: ${f.coverPosX ?? 50}% ${f.coverPosY ?? 50}%; transform: scale(${f.coverScale ?? 1}); transform-origin: ${f.coverPosX ?? 50}% ${f.coverPosY ?? 50}%;" />` : (f.name || 'A').charAt(0).toUpperCase()}
                 </div>
@@ -2978,6 +2988,7 @@
           </div>
         </div>
       `;
+      makeListSortable(container.querySelector('#ff-grid'), 'fileFolders');
       container.querySelector('#ff-add').onclick = () => {
         openModal(`<h3 class="font-bold text-lg mb-3">Nova pasta</h3><form id="fff" class="space-y-3"><input id="fff-n" required placeholder="Nome da pasta" class="pill-input" /><button type="submit" class="btn-primary w-full py-2 rounded-xl text-xs cursor-pointer">Criar</button></form>`);
         document.getElementById('fff').onsubmit = e => {
@@ -3415,16 +3426,16 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 class="text-2xl font-extrabold">Boards</h1>
-                <p class="text-xs" style="color: var(--text-muted);">Quadros visuais independentes para organizar ideias, tópicos, imagens e conexões.</p>
+                <p class="text-xs" style="color: var(--text-muted);">Quadros visuais independentes para organizar ideias, tópicos, imagens e conexões.</p>${sortHint()}
               </div>
-              <button id="brd-new-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo board</button>
+              <div class="flex flex-wrap gap-2">${sortButton(state.boardsList.length)}<button id="brd-new-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo board</button></div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              ${state.boardsList.map((b, idx) => {
+            <div id="brd-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              ${state.boardsList.map(b => {
                 const count = (b.items || []).length;
                 const connCount = (b.connections || []).length;
                 return `
-                  <article data-brd-card="${b.id}" data-brd-idx="${idx}" draggable="true" class="panel-card-strong overflow-hidden flex flex-col transition">
+                  <article data-brd-card="${b.id}" data-sort-id="${b.id}" class="panel-card-strong overflow-hidden flex flex-col">
                     <div data-open-board="${b.id}" class="h-28 p-4 flex flex-col justify-between cursor-pointer relative" style="background: ${b.color || '#e5dcf5'}; color: #1e1b1e; background-image: radial-gradient(rgba(30,27,30,0.12) 1px, transparent 1px); background-size: 14px 14px;">
                       <span class="self-start text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-white/80">${count} item${count === 1 ? '' : 's'}${connCount ? ` · ${connCount} conex.` : ''}</span>
                       <span class="text-[10px] font-semibold opacity-70">Atualizado ${b.updatedAt || 'hoje'}</span>
@@ -3491,6 +3502,7 @@
           };
         };
 
+        makeListSortable(container.querySelector('#brd-grid'), 'boardsList');
         container.querySelector('#brd-new-btn').onclick = () => openBoardForm(null);
         container.querySelectorAll('[data-open-board]').forEach(el => {
           el.onclick = () => { activeBoardId = el.dataset.openBoard; boardViewport = { x: 0, y: 0, zoom: 1 }; boardTool = 'select'; selectedBoardItemIds = []; boardConnectFromId = null; renderBoards(container); };
