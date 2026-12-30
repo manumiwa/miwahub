@@ -1,12 +1,12 @@
 /* Faz o site abrir sem internet e mostra os arquivos privados guardados no Supabase. */
-const SITE = 'miwahub-site', FILES = 'miwahub-arquivos';
-const BASE = ['./', 'index.html', 'estilo.css', 'config.js', 'supabase.js', 'nuvem.js', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
+const SITE = 'miwahub-site-2', FILES = 'miwahub-arquivos';
+const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icone-app-180.png', 'icone-app-192.png', 'icone-app-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(SITE).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' })))));
 });
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.delete('miwahub-site').then(() => self.clients.claim())));
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url), root = new URL('./', self.location).pathname;

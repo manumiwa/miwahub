@@ -10,15 +10,9 @@ Os dados ficam no seu Supabase; o GitHub guarda só o código do site.
 3. Em **Authentication > Users**, clique em **Add user > Create new user**. Coloque seu e-mail e uma senha forte e deixe **Auto Confirm User** marcado. É com eles que você entra no site.
 4. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**, para ninguém criar conta no seu projeto.
 
-## 2. Preencher o config.js
+## 2. Conexão
 
-No Supabase, clique em **Connect** (ou abra **Settings > API Keys**) e copie:
-
-- **url**: o endereço do projeto, como `https://abcdefgh.supabase.co`
-- **chave**: a *publishable key*, que começa com `sb_publishable_`
-
-Essa chave pode ficar pública: sem o seu login ela não abre nada.
-Nunca coloque no GitHub a chave *secret* nem a *service_role*.
+O endereço e a chave pública do seu Supabase já estão dentro do `index.html`. Não precisa preencher nada.
 
 ## 3. Colocar no GitHub
 
@@ -38,7 +32,6 @@ Nunca envie um backup do MiwaHub para o repositório: ele tem dados de clientes.
 ## 5. Atualizar o site depois
 
 Envie os arquivos novos por cima dos antigos (**Add file > Upload files > Commit changes**).
-**Não substitua o seu `config.js`**: é ele que liga o site ao seu banco. Se ele for trocado por um vazio, o site para de sincronizar até você preencher de novo, mas nada é apagado do banco.
 Seus pedidos, boards, fotos e arquivos ficam no Supabase e não são tocados pela atualização.
 Depois de atualizar, feche e abra o app no iPhone para ele pegar a versão nova.
 
