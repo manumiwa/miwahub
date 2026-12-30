@@ -63,7 +63,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if (error) {
         if (error.code === 'invalid_credentials') return 'E-mail ou senha incorretos.';
         if (error.code === 'email_not_confirmed') return 'Este e-mail ainda não foi confirmado no Supabase.';
-        if (!error.status) return 'Não consegui conectar. Confira a internet e o endereço no config.js.';
+        if (!error.status) return window.top !== window || !/^https?:$/.test(location.protocol)
+          ? 'Esta é só uma prévia do arquivo e ela não acessa a internet. Entre pelo endereço do seu site no GitHub (…github.io).'
+          : 'Não consegui falar com o Supabase. Confira a internet, desligue bloqueador de anúncios ou VPN e veja se o projeto está ativo no painel do Supabase.';
         if (error.status === 429) return 'Muitas tentativas. Espere um pouco e tente de novo.';
         return 'Não foi possível entrar: ' + error.message;
       }
@@ -1023,11 +1025,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       cloud.status = st; cloud.message = message;
       const el = document.getElementById('cloud-pill');
       if (el) {
-        el.classList.remove('hidden');
+        // No topo, só aparece quando há problema; o "Salvo" fica em Configurações.
+        el.classList.toggle('hidden', !['offline', 'erro', 'local'].includes(st));
         el.textContent = CLOUD_TEXT[st][0]; el.style.background = CLOUD_TEXT[st][1];
         el.title = message || CLOUD_LONG[st];
       }
       if (st === 'salvo') cloud.lastOk = new Date();
+      document.querySelectorAll('[data-cloud-tag]').forEach(x => { x.textContent = CLOUD_TEXT[st][0]; x.style.background = CLOUD_TEXT[st][1]; });
       document.querySelectorAll('[data-cloud-long]').forEach(x => { x.textContent = cloudLongText(); });
     }
     function cloudLongText() {
@@ -2886,7 +2890,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const btn = 'px-5 py-3 rounded-full text-sm font-semibold cursor-pointer';
       return `
         <section class="space-y-3">
-          <h2 class="text-xl font-extrabold">Sincronização</h2>
+          <div class="flex flex-wrap items-center gap-2.5"><h2 class="text-xl font-extrabold">Sincronização</h2><span data-cloud-tag class="text-[11px] font-bold px-2.5 py-1 rounded-full" style="color:#1e1b1e; background:${CLOUD_TEXT[cloud.status][1]};">${CLOUD_TEXT[cloud.status][0]}</span></div>
           <p class="text-sm">${on ? `${who} O que você adiciona aqui aparece nos seus outros aparelhos.` : 'Ainda não conectada. Por enquanto, tudo fica salvo só neste aparelho.'}</p>
           ${on ? `
             <p data-cloud-long role="status" class="text-xs" style="color: var(--text-muted);">${escHtml(cloudLongText())}</p>
