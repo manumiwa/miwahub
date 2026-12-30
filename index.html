@@ -45,6 +45,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const OWNER = 'miwahub_dona', STATE = 'miwahub_studio_v3', TABLE = 'miwahub_itens', BUCKET = 'miwahub';
   const EMAIL = 'miwahub_email', SESSION = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
 
+  // Nada fica esperando para sempre: pedido sem resposta é cancelado e tentado de novo.
+  const within = (work, ms, fallback) => Promise.race([Promise.resolve(work).catch(() => fallback), new Promise(ok => setTimeout(() => ok(fallback), ms))]);
+  function timedFetch(input, init = {}) {
+    const upload = String(input && input.url || input).includes('/storage/v1/object/');
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(new DOMException('tempo esgotado', 'TimeoutError')), upload ? 180000 : 25000);
+    if (init.signal) init.signal.addEventListener('abort', () => stop.abort(init.signal.reason));
+    return fetch(input, { ...init, signal: stop.signal }).finally(() => clearTimeout(timer));
+  }
+
   /* O login fica guardado em dois lugares (localStorage e IndexedDB). Se um falhar ou for limpo, o outro mantém você dentro. */
   const vault = {
     async run(mode, work) {
@@ -62,20 +71,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     },
     async getItem(k) {
       try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
-      return this.run('readonly', st => st.get(k)).then(v => v === undefined ? null : v, () => null);
+      return within(this.run('readonly', st => st.get(k)).then(v => v === undefined ? null : v), 3000, null);
     },
     async setItem(k, v) {
       // Sem espaço no localStorage, tira o valor velho para não valer mais que o novo.
       try { localStorage.setItem(k, v); } catch (e) { try { localStorage.removeItem(k); } catch (err) {} }
-      await this.run('readwrite', st => st.put(v, k)).catch(() => {});
+      await within(this.run('readwrite', st => st.put(v, k)), 3000);
     },
     async removeItem(k) {
       try { localStorage.removeItem(k); } catch (e) {}
-      await this.run('readwrite', st => st.delete(k)).catch(() => {});
+      await within(this.run('readwrite', st => st.delete(k)), 3000);
     }
   };
   const store = { getItem: k => vault.getItem(k), setItem: (k, v) => vault.setItem(k, v), removeItem: k => vault.removeItem(k) };
-  const sb = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: store, storageKey: SESSION } });
+  const sb = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: store, storageKey: SESSION }, global: { fetch: timedFetch } });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   let owner = read(OWNER);
@@ -142,25 +151,38 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const c = error.code || '';
     if (['42P01', 'PGRST205', '42501'].includes(c)) return { code: 'setup', message: 'O banco ainda não está pronto. Rode o banco.sql no Supabase e abra o site de novo.' };
     if (/^2[23]/.test(c) || status === 413) return { code: 'invalid_argument', message: error.message };
-    return { code: 'unavailable', message: error.message };
+    const why = status === 401 || status === 403 ? 'O Supabase recusou o acesso. Confira se a data e a hora do aparelho estão certas; se continuar, saia da conta e entre de novo.'
+      : /tempo esgotado|timeout|abort/i.test(error.message || '') ? 'O Supabase demorou demais para responder.'
+      : status >= 500 ? `O Supabase está com problema no momento (erro ${status}). Veja se o projeto está ativo no painel dele.`
+      : status === 429 ? 'O Supabase pediu para ir mais devagar.'
+      : !status ? 'Não consegui falar com o Supabase. Pode ser bloqueador de anúncios, VPN ou antivírus.'
+      : `O Supabase respondeu com erro ${status}${c ? ' (' + c + ')' : ''}: ${error.message}`;
+    return { code: 'unavailable', message: why + ' Suas alterações estão guardadas neste aparelho e continuo tentando.' };
   }
+  let lastProblem = '', lastRenew = 0;
 
   function makeDb() {
     const rows = new Map();          // chave -> { at, data }
-    let next = null, fail = null, busy = null, again = false, live = false, loaded = false, writes = 0;
+    let next = null, fail = null, busy = null, again = false, live = false, loaded = false, watching = false, writes = 0;
     const emit = () => next && next({
       docs: [...rows].map(([id, r]) => ({ id, exists: true, data: () => r.data })),
       metadata: { fromCache: false, hasPendingWrites: false }
     });
     async function ask(q) {
-      const { data, error, status } = await q;
-      if (error) throw problem(error, status);
-      return data;
+      let res = await q;
+      if (res.error && res.status === 401 && Date.now() - lastRenew > 60000) {
+        lastRenew = Date.now();
+        await sb.auth.refreshSession().catch(() => {});
+        res = await q;
+      }
+      if (res.error) { const p = problem(res.error, res.status); lastProblem = p.message; throw p; }
+      lastProblem = '';
+      return res.data;
     }
     async function load() {
-      const { data } = await sb.auth.getSession();
-      if (!data.session) throw { code: 'unavailable' };
-      await shareAccess(data.session).catch(() => {});
+      const { data, error } = await within(sb.auth.getSession(), 40000, { data: {}, error: { message: 'tempo esgotado' } });
+      if (!data.session) { lastProblem = problem(error || { message: 'sessão vazia' }, error ? error.status : 401).message; throw { code: 'unavailable' }; }
+      await within(shareAccess(data.session), 3000);
       const before = writes, index = new Map();
       for (let from = 0; ; from += 1000) {
         const page = await ask(sb.from(TABLE).select('chave,atualizado_em').order('chave').range(from, from + 999));
@@ -202,6 +224,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         onSnapshot(cb, err) {
           next = cb; fail = err;
           refresh();
+          if (watching) return;
+          watching = true;
           let wait = null;
           sb.channel('miwahub').on('postgres_changes', { event: '*', schema: 'public', table: TABLE }, () => {
             clearTimeout(wait); wait = setTimeout(refresh, 250);
@@ -248,6 +272,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   let db = null;
   window.miwaNuvem = {
     auth, maxMb: 50, anyVideo: true,
+    lastProblem: () => lastProblem,
     refresh: async () => db ? db.refresh() : false,
     async use(name) {
       if (name === 'db') return db || (db = makeDb());
@@ -1066,13 +1091,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
     const CLOUD_TEXT = {
       abrindo: ['Abrindo…', '#fef3c7'], salvo: ['Salvo', '#dcead9'], salvando: ['Salvando…', '#fef3c7'],
-      offline: ['Sem conexão', '#fde2c8'], erro: ['Não salvou', '#fecaca'], local: ['Só aqui', '#e7e5e4']
+      offline: ['Sem conexão', '#fde2c8'], tentando: ['Tentando de novo', '#fde2c8'], erro: ['Não salvou', '#fecaca'], local: ['Só aqui', '#e7e5e4']
     };
     const CLOUD_LONG = {
       abrindo: 'Abrindo seus dados…', salvo: 'Tudo salvo e sincronizado.', salvando: 'Salvando suas alterações…',
       offline: 'Sem conexão. Suas alterações estão guardadas neste aparelho e sobem quando a internet voltar.',
       erro: 'Uma alteração não pôde ser salva na nuvem.', local: 'Os dados estão salvos só neste aparelho.'
     };
+    // "Sem conexão" só quando o aparelho está mesmo sem internet.
+    const cloudTag = st => CLOUD_TEXT[st === 'offline' && navigator.onLine !== false ? 'tentando' : st];
     function setCloudStatus(st, message = '') {
       if (HOST && HOST.auth && HOST.auth.expired) { st = 'erro'; message = 'Sua sessão caiu. Entre de novo para voltar a sincronizar; o que você fizer fica guardado neste aparelho.'; }
       cloud.status = st; cloud.message = message;
@@ -1080,11 +1107,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if (el) {
         // No topo, só aparece quando há problema; o "Salvo" fica em Configurações.
         el.classList.toggle('hidden', !['offline', 'erro', 'local'].includes(st));
-        el.textContent = HOST && HOST.auth && HOST.auth.expired ? 'Entrar' : CLOUD_TEXT[st][0]; el.style.background = CLOUD_TEXT[st][1];
+        el.textContent = HOST && HOST.auth && HOST.auth.expired ? 'Entrar' : cloudTag(st)[0]; el.style.background = CLOUD_TEXT[st][1];
         el.title = message || CLOUD_LONG[st];
       }
       if (st === 'salvo') cloud.lastOk = new Date();
-      document.querySelectorAll('[data-cloud-tag]').forEach(x => { x.textContent = CLOUD_TEXT[st][0]; x.style.background = CLOUD_TEXT[st][1]; });
+      document.querySelectorAll('[data-cloud-tag]').forEach(x => { x.textContent = cloudTag(st)[0]; x.style.background = CLOUD_TEXT[st][1]; });
       document.querySelectorAll('[data-cloud-long]').forEach(x => { x.textContent = cloudLongText(); });
     }
     function cloudLongText() {
@@ -1189,74 +1216,103 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         return await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
       } finally { URL.revokeObjectURL(url); }
     }
-    async function uploadEmbedded() {
-      const spots = [];
-      const walk = o => { Object.keys(o).forEach(k => { const v = o[k]; if (typeof v === 'string') { if (v.length > 2000 && v.includes(';base64,')) spots.push([o, k]); } else if (v && typeof v === 'object') walk(v); }); };
-      CLOUD_LISTS.concat(CLOUD_SINGLES).forEach(c => { if (state[c]) walk(state[c]); });
-      let skipped = 0;
-      for (const [o, k] of spots) {
-        const text = o[k];
-        for (const m of [...text.matchAll(DATA_URL_RE)]) {
-          const h = textHash(m[0]);
-          if (cloud.uploaded[h] === undefined) {
-            if (!cloud.assets) { skipped++; continue; }
-            try { const up = await cloud.assets.upload(await toUploadable(m[1].toLowerCase(), m[2])); cloud.uploaded[h] = up.path || '/_blob/' + up.id; }
-            catch (e) {
-              if (['store_unavailable', 'rate_limited', 'upstream_error', 'upstream_auth'].includes(e && e.code)) throw { code: 'unavailable', message: e.message };
-              cloud.uploaded[h] = null;
-              showToast('Um arquivo não pôde subir para a nuvem.');
+    // Itens que ainda têm arquivo embutido esperando subir: chave -> lugares onde ele está.
+    function embeddedFiles() {
+      const found = new Map();
+      let key = '';
+      const walk = o => { Object.keys(o).forEach(k => { const v = o[k]; if (typeof v === 'string') { if (v.length > 2000 && v.includes(';base64,')) { if (!found.has(key)) found.set(key, []); found.get(key).push([o, k]); } } else if (v && typeof v === 'object') walk(v); }); };
+      CLOUD_LISTS.forEach(c => (Array.isArray(state[c]) ? state[c] : []).forEach(it => { if (it && typeof it === 'object') { key = cloudKey(c, it.id); walk(it); } }));
+      CLOUD_SINGLES.forEach(c => { if (state[c]) { key = c; walk(state[c]); } });
+      return found;
+    }
+    // Sobe os arquivos e devolve as chaves que ficaram para a próxima tentativa.
+    async function uploadEmbedded(found) {
+      const held = new Set(), total = [...found.values()].reduce((n, l) => n + l.length, 0);
+      let skipped = 0, n = 0, reason = '';
+      for (const [key, spots] of found) {
+        for (const [o, k] of spots) {
+          n++;
+          for (const m of [...o[k].matchAll(DATA_URL_RE)]) {
+            const h = textHash(m[0]);
+            if (cloud.uploaded[h] === undefined && cloud.assets) {
+              setCloudStatus('salvando', `Enviando arquivos: ${n} de ${total}…`);
+              try { const up = await cloud.assets.upload(await toUploadable(m[1].toLowerCase(), m[2])); cloud.uploaded[h] = up.path || '/_blob/' + up.id; }
+              catch (e) {
+                if (['store_unavailable', 'rate_limited', 'upstream_error', 'upstream_auth'].includes(e && e.code)) { held.add(key); reason = 'Um arquivo ainda não subiu; o resto já está salvo. Continuo tentando.'; continue; }
+                cloud.uploaded[h] = null;
+                showToast('Um arquivo não pôde subir para a nuvem.');
+              }
             }
+            if (cloud.uploaded[h] && typeof o[k] === 'string') o[k] = o[k].replace(m[0], cloud.uploaded[h]);
+            else if (!cloud.uploaded[h]) skipped++;
           }
-          if (cloud.uploaded[h] && typeof o[k] === 'string') o[k] = o[k].replace(m[0], cloud.uploaded[h]);
-          else if (!cloud.uploaded[h]) skipped++;
         }
       }
       cloud.skipped = skipped;
+      return { held, reason };
     }
     async function pushCloud() {
-      if (!cloud.col || !cloud.ready) return;
+      if (!cloud.col) return;
+      if (!cloud.ready) {
+        // Ainda não leu a nuvem: tenta de novo e mostra o motivo, em vez de ficar em "Salvando".
+        setCloudStatus('offline', cloudReason());
+        if (HOST.refresh) HOST.refresh();
+        clearTimeout(cloud.timer);
+        cloud.timer = setTimeout(() => { cloud.timer = null; if (cloud.dirty) pushCloud(); }, 6000);
+        return;
+      }
       if (cloud.pushing) { cloud.again = true; return; }
       cloud.pushing = true;
-      const slow = setTimeout(() => setCloudStatus('offline'), 15000);
       let failed = null, problem = '';
+      const pushDocs = async held => {
+        const docs = collectDocs(), jobs = [];
+        docs.forEach((d, k) => {
+          if (held.has(k)) return;
+          const h = docHash(d), b = cloud.base[k];
+          if (b && b[1] === h) return;
+          if (cloud.bad[k] === h) { problem = problem || 'Um item não pôde ser salvo na nuvem.'; return; }
+          jobs.push({ k, d, h });
+        });
+        Object.keys(cloud.base).forEach(k => { if (!docs.has(k)) jobs.push({ k, del: true }); });
+        const run = async () => {
+          for (let j; (j = jobs.shift());) {
+            const was = cloud.base[j.k] && cloud.base[j.k][0];
+            try {
+              if (j.del) { await cloud.col.doc(j.k).delete(); delete cloud.base[j.k]; }
+              else { await cloud.col.doc(j.k).set(j.d); cloud.base[j.k] = [j.h, j.h]; }
+              cloud.recent[j.k] = { at: Date.now(), was };
+            } catch (e) {
+              const code = e && e.code;
+              if (code === 'invalid_argument') { cloud.bad[j.k] = j.h; problem = stableJson(j.d || '').length > 250000 ? 'Um item ficou grande demais para a nuvem. Divida em dois (por exemplo, dois boards).' : 'Um item não pôde ser salvo: ' + (e.message || 'a nuvem recusou') + '.'; }
+              else if (code === 'quota_exceeded') { problem = 'O espaço na nuvem acabou. Apague itens antigos.'; cloud.bad[j.k] = j.h; }
+              else { jobs.length = 0; throw e; }
+            }
+          }
+        };
+        const done = await Promise.allSettled([run(), run(), run(), run()]);
+        const bad = done.find(x => x.status === 'rejected');
+        if (bad) throw bad.reason;
+      };
       try {
         do {
           cloud.again = false; cloud.dirty = false;
-          await uploadEmbedded();
-          const docs = collectDocs();
-          const jobs = [];
-          docs.forEach((d, k) => {
-            const h = docHash(d), b = cloud.base[k];
-            if (b && b[1] === h) return;
-            if (cloud.bad[k] === h) { problem = problem || 'Um item não pôde ser salvo na nuvem.'; return; }
-            jobs.push({ k, d, h });
-          });
-          Object.keys(cloud.base).forEach(k => { if (!docs.has(k)) jobs.push({ k, del: true }); });
-          const run = async () => {
-            for (let j; (j = jobs.shift());) {
-              const was = cloud.base[j.k] && cloud.base[j.k][0];
-              try {
-                if (j.del) { await cloud.col.doc(j.k).delete(); delete cloud.base[j.k]; }
-                else { await cloud.col.doc(j.k).set(j.d); cloud.base[j.k] = [j.h, j.h]; }
-                cloud.recent[j.k] = { at: Date.now(), was };
-              } catch (e) {
-                const code = e && e.code;
-                if (code === 'invalid_argument') { cloud.bad[j.k] = j.h; problem = stableJson(j.d || '').length > 250000 ? 'Um item ficou grande demais para a nuvem. Divida em dois (por exemplo, dois boards).' : 'Esta conta não pode salvar alterações aqui.'; }
-                else if (code === 'quota_exceeded') { problem = 'O espaço na nuvem acabou. Apague itens antigos.'; cloud.bad[j.k] = j.h; }
-                else throw e;
-              }
-            }
-          };
-          await Promise.all([run(), run(), run(), run()]);
+          const found = embeddedFiles();
+          // Textos e posições primeiro; imagens pesadas não seguram o resto.
+          await pushDocs(new Set(found.keys()));
+          persistLocal();
+          if (found.size) {
+            const { held, reason } = await uploadEmbedded(found);
+            await pushDocs(held);
+            if (reason) throw { code: 'unavailable', message: reason, kept: true };
+          }
         } while (cloud.again);
       } catch (e) { failed = e || {}; }
-      clearTimeout(slow);
       cloud.pushing = false;
       if (failed || problem) cloud.dirty = true;
       persistLocal();
       if (failed) {
         cloud.retry = Math.min(cloud.retry + 1, 5);
-        setCloudStatus('offline');
+        setCloudStatus('offline', cloudReason(failed));
         clearTimeout(cloud.timer);
         cloud.timer = setTimeout(() => { cloud.timer = null; pushCloud(); }, 3000 * cloud.retry * cloud.retry);
         return;
@@ -1265,6 +1321,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if (!cloud.dirty && !cloud.skipped) clearBig();
       if (!cloud.timer) setCloudStatus(problem ? 'erro' : 'salvo', problem);
       if (cloud.pending) applyCloud();
+    }
+    function cloudReason(e) {
+      if (navigator.onLine === false) return '';
+      const why = (e && e.message) || (HOST.lastProblem && HOST.lastProblem()) || '';
+      return why || 'A nuvem não respondeu. Suas alterações estão guardadas neste aparelho e continuo tentando.';
     }
     function cloudFileOk(file) {
       if (!cloud.col) return true;
@@ -1307,13 +1368,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         return;
       }
       if (!isAuthenticated()) return;
+      if (cloud.started) return;
+      cloud.started = true;
       setCloudStatus('abrindo');
       if (!cloud.base) showGate(true);
       await restoreBig();
       const late = setTimeout(() => {
         document.getElementById('cloud-gate-msg').textContent = 'Está demorando mais que o normal. Confira sua internet; continuo tentando.';
         document.getElementById('cloud-gate-btn').classList.remove('hidden');
-        if (!cloud.ready) setCloudStatus('offline');
+        if (!cloud.ready) setCloudStatus('offline', cloudReason());
       }, 10000);
       document.getElementById('cloud-gate-btn').onclick = () => showGate(false);
       HOST.use('assets').then(a => { cloud.assets = a; if (a && cloud.skipped) scheduleCloudSave(); }).catch(() => {});
@@ -2979,7 +3042,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const btn = 'px-5 py-3 rounded-full text-sm font-semibold cursor-pointer';
       return `
         <section class="space-y-3">
-          <div class="flex flex-wrap items-center gap-2.5"><h2 class="text-xl font-extrabold">Sincronização</h2><span data-cloud-tag class="text-[11px] font-bold px-2.5 py-1 rounded-full" style="color:#1e1b1e; background:${CLOUD_TEXT[cloud.status][1]};">${CLOUD_TEXT[cloud.status][0]}</span></div>
+          <div class="flex flex-wrap items-center gap-2.5"><h2 class="text-xl font-extrabold">Sincronização</h2><span data-cloud-tag class="text-[11px] font-bold px-2.5 py-1 rounded-full" style="color:#1e1b1e; background:${CLOUD_TEXT[cloud.status][1]};">${cloudTag(cloud.status)[0]}</span></div>
           <p class="text-sm">${on ? `${who} O que você adiciona aqui aparece nos seus outros aparelhos.` : 'Ainda não conectada. Por enquanto, tudo fica salvo só neste aparelho.'}</p>
           ${on ? `
             <p data-cloud-long role="status" class="text-xs" style="color: var(--text-muted);">${escHtml(cloudLongText())}</p>
@@ -3012,8 +3075,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const reached = HOST.refresh ? await HOST.refresh() : navigator.onLine !== false;
       applyCloud(true);
       clearTimeout(cloud.timer); cloud.timer = null;
-      if (cloud.ready) await pushCloud();
-      if (!reached) setCloudStatus('offline');
+      await pushCloud();
+      if (!reached) setCloudStatus('offline', cloudReason());
     }
     function bindSyncPanel(box, redraw) {
       const on = (sel, fn) => box.querySelectorAll(sel).forEach(el => { el.onclick = () => fn(el); });
