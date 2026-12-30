@@ -46,4 +46,4 @@ Depois de atualizar, feche e abra o app no iPhone para ele pegar a versão nova.
 
 - No plano grátis, o Supabase pausa projetos parados por uma semana. Se acontecer, entre no painel dele e reative.
 - O plano grátis guarda até 1 GB de arquivos, com no máximo 50 MB cada.
-- O plano grátis não tem backup automático. Baixe um de vez em quando em **Configurações > Baixar backup completo**, e sempre antes de uma mudança grande.
+- O plano grátis não tem backup automático. Baixe um de vez em quando em **Configurações > Baixar backup**, e sempre antes de uma mudança grande.

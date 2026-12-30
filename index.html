@@ -193,9 +193,13 @@
       border-color: #1e1b1e;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%231e1b1e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.4 4.9 9l5-6'/%3E%3C/svg%3E");
     }
+    @media (max-width: 640px) {
+      #modal-overlay.sheet { align-items: flex-end; padding: 0; }
+      #modal-overlay.sheet > div { max-width: none; border-radius: 1.75rem 1.75rem 0 0; padding: 1.5rem 1.25rem calc(2rem + env(safe-area-inset-bottom)); }
+    }
     .sorting > * { cursor: grab; outline: 2px dashed var(--text-muted); outline-offset: 2px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .sorting > * * { cursor: grab !important; }
-    [data-bedit]:empty::before {
+    [data-bedit]:empty::before, [data-btodo-txt]:empty::before {
       content: attr(data-placeholder);
       color: rgba(30, 27, 30, 0.45);
       pointer-events: none;
@@ -267,7 +271,7 @@
           <span id="header-studio-name" class="font-bold text-sm truncate">MiwaHub</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span id="cloud-pill" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap" style="color:#1e1b1e;"></span>
+          <button id="cloud-pill" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap cursor-pointer" style="color:#1e1b1e;"></button>
           <button id="btn-toggle-theme" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#1e1b1e] text-[#faf8f5] cursor-pointer">Modo escuro</button>
           <button id="btn-logout" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-full border border-[#e7e5e4] bg-white text-[#1e1b1e] cursor-pointer">
             Sair
@@ -395,9 +399,6 @@
                   </div>
                 
             </div>
-            <div class="hidden md:block absolute bottom-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/80 text-[#57534e] border border-black/10 pointer-events-none">
-              Dica: Arraste com o botão esquerdo para selecionar vários · Alt+Arraste ou botão do meio move a tela · Ctrl+V cola imagens
-            </div>
           </div>
         </div>
       </main>
@@ -420,7 +421,7 @@
   </div>
 
   <!-- Toast Global -->
-  <div id="toast-box" class="fixed bottom-4 right-4 z-[60] px-4 py-2.5 rounded-full font-bold text-xs border border-[#1e1b1e] shadow-lg hidden" style="background: var(--accent); color: #1e1b1e; margin-bottom: env(safe-area-inset-bottom);">Selecione um trecho do texto para grifar.</div>
+  <div id="toast-box" role="status" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-max max-w-[90vw] text-center z-[60] px-4 py-2.5 rounded-full font-bold text-xs border border-[#1e1b1e] shadow-lg hidden" style="background: var(--accent); color: #1e1b1e; margin-bottom: env(safe-area-inset-bottom);"></div>
 
   <!-- Tela de Login da Designer -->
   <div id="login-screen" class="fixed inset-0 z-[70] hidden items-center justify-center p-4" style="background: var(--outer-bg);">
@@ -604,6 +605,7 @@
       snap: null, pending: false, recent: {}, bad: {}, uploaded: {}, skipped: 0, retry: 0, timer: null,
       status: CLOUD_ON ? 'abrindo' : 'local', message: ''
     };
+    let savedStamp = 0;
     let state = loadState();
     let currentRoute = 'pedidos';
     let currentBoardId = 'root';
@@ -638,6 +640,25 @@
       inMemoryAuth = !!val;
       try { localStorage.setItem(AUTH_KEY, val ? '1' : '0'); } catch (e) {}
     }
+    function hydrate(parsed) {
+      delete parsed.__savedAt; delete parsed.__sync;
+      const def = createDefaultData();
+      const allMonthKeys = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+      const savedMap = new Map((Array.isArray(parsed.months) ? parsed.months : []).map(m => [m.key, Number(m.value || 0)]));
+      const mergedMonths = allMonthKeys.map(key => ({ key, value: savedMap.has(key) ? savedMap.get(key) : 0 }));
+      return {
+        ...def, ...parsed,
+        months: mergedMonths,
+        calendarNotes: Array.isArray(parsed.calendarNotes) ? parsed.calendarNotes : def.calendarNotes,
+        settings: {
+          ...def.settings,
+          ...(parsed.settings || {}),
+          colors: { ...def.settings.colors, ...((parsed.settings && parsed.settings.colors) || {}) },
+          sync: { ...def.settings.sync, ...((parsed.settings && parsed.settings.sync) || {}) }
+        },
+        contractDraft: { ...def.contractDraft, ...(parsed.contractDraft || {}) }
+      };
+    }
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -645,23 +666,8 @@
           const parsed = JSON.parse(raw);
           if (parsed.__sync) { cloud.base = parsed.__sync.base || null; cloud.dirty = !!parsed.__sync.dirty; }
           else cloud.dirty = true;
-          delete parsed.__sync;
-          const def = createDefaultData();
-          const allMonthKeys = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-          const savedMap = new Map((Array.isArray(parsed.months) ? parsed.months : []).map(m => [m.key, Number(m.value || 0)]));
-          const mergedMonths = allMonthKeys.map(key => ({ key, value: savedMap.has(key) ? savedMap.get(key) : 0 }));
-          return {
-            ...def, ...parsed,
-            months: mergedMonths,
-            calendarNotes: Array.isArray(parsed.calendarNotes) ? parsed.calendarNotes : def.calendarNotes,
-            settings: {
-              ...def.settings,
-              ...(parsed.settings || {}),
-              colors: { ...def.settings.colors, ...((parsed.settings && parsed.settings.colors) || {}) },
-              sync: { ...def.settings.sync, ...((parsed.settings && parsed.settings.sync) || {}) }
-            },
-            contractDraft: { ...def.contractDraft, ...(parsed.contractDraft || {}) }
-          };
+          savedStamp = Number(parsed.__savedAt || 0);
+          return hydrate(parsed);
         }
       } catch (e) {}
       return createDefaultData();
@@ -673,7 +679,7 @@
     }
     function persistLocal() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, __sync: { base: cloud.base, dirty: cloud.dirty } }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, __savedAt: Date.now(), __sync: { base: cloud.base, dirty: cloud.dirty } }));
       } catch (e) {
         // Cópia local antiga é pior que nenhuma: a nuvem tem a versão certa.
         try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
@@ -688,11 +694,64 @@
       }
       cloud.dirty = true;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        showToast('Armazenamento local cheio! Remova arquivos grandes ou use a nuvem.');
-      }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, __savedAt: Date.now(), __sync: { base: cloud.base, dirty: true } }));
+      } catch (e) { /* passou dos ~5 MB; a cópia grande abaixo cobre */ }
+      clearTimeout(bigTimer);
+      bigTimer = setTimeout(saveBig, 300);
     }
+
+    /* Sem nuvem, os dados também vão para o IndexedDB, que aguenta muito mais que o localStorage. */
+    let bigTimer = null;
+    async function bigStore(mode, work) {
+      const db = await new Promise((ok, no) => {
+        const q = indexedDB.open('miwahub', 1);
+        q.onupgradeneeded = () => q.result.createObjectStore('dados');
+        q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error);
+      });
+      try {
+        return await new Promise((ok, no) => {
+          const t = db.transaction('dados', mode), q = work(t.objectStore('dados'));
+          t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error);
+        });
+      } finally { db.close(); }
+    }
+    // Reduz fotos enormes antes de guardar (até 2000 px); GIF e SVG ficam como vieram.
+    async function shrinkImage(src) {
+      if (!/^data:image\//.test(src) || /^data:image\/(gif|svg)/.test(src) || src.length < 600000) return src;
+      try {
+        const img = new Image(); img.src = src; await img.decode();
+        const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        let out = cv.toDataURL('image/webp', 0.9);
+        if (!out.startsWith('data:image/webp')) {
+          const sm = document.createElement('canvas'); sm.width = sm.height = 64;
+          const g = sm.getContext('2d'); g.drawImage(img, 0, 0, 64, 64);
+          const px = g.getImageData(0, 0, 64, 64).data;
+          let clear = false; for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { clear = true; break; }
+          out = clear ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.9);
+        }
+        return out.length < src.length ? out : src;
+      } catch (e) { return src; }
+    }
+    async function saveBig() {
+      clearTimeout(bigTimer); bigTimer = null;
+      try {
+        const rec = { savedAt: Date.now(), state: JSON.parse(JSON.stringify(state)) };
+        await bigStore('readwrite', st => st.put(rec, 'state'));
+      } catch (e) { showToast('Não consegui salvar neste aparelho: falta espaço. Baixe um backup em Configurações.'); }
+    }
+    const clearBig = () => bigStore('readwrite', st => st.delete('state')).catch(() => {});
+    async function restoreBig() {
+      let rec = null;
+      try { rec = await bigStore('readonly', st => st.get('state')); } catch (e) {}
+      if (!rec || rec.savedAt <= savedStamp || bigTimer) return;
+      state = hydrate(rec.state);
+      cloud.dirty = true;
+      render();
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden && bigTimer) saveBig(); });
     /* ===== Sincronização =====
        Cada item vira um documento em "hub"; assim dois aparelhos podem mexer em coisas diferentes.
        cloud.base[chave] = [hash do que está na nuvem, hash da cópia local equivalente]. */
@@ -771,14 +830,15 @@
       cloud.status = st; cloud.message = message;
       const el = document.getElementById('cloud-pill');
       if (el) {
-        el.classList.toggle('hidden', !CLOUD_ON);
+        el.classList.remove('hidden');
         el.textContent = CLOUD_TEXT[st][0]; el.style.background = CLOUD_TEXT[st][1];
         el.title = message || CLOUD_LONG[st];
       }
-      const box = document.getElementById('cloud-long');
-      if (box) box.textContent = cloudLongText();
+      if (st === 'salvo') cloud.lastOk = new Date();
+      document.querySelectorAll('[data-cloud-long]').forEach(x => { x.textContent = cloudLongText(); });
     }
     function cloudLongText() {
+      if (cloud.status === 'salvo' && !cloud.message && !cloud.skipped && cloud.lastOk) return `Tudo salvo às ${cloud.lastOk.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`;
       return (cloud.message || CLOUD_LONG[cloud.status]) + (cloud.skipped ? ` ${cloud.skipped} arquivo(s) não puderam subir e não aparecem nos outros aparelhos.` : '');
     }
     const showGate = on => { const g = document.getElementById('cloud-gate'); g.classList.toggle('hidden', !on); g.classList.toggle('flex', on); };
@@ -793,10 +853,10 @@
       return pointerIsDown || Date.now() - lastTyped < 5000;
     }
 
-    function applyCloud() {
+    function applyCloud(force = false) {
       const snap = cloud.snap;
       if (!snap || cloud.pushing) return;
-      if (cloud.ready && userIsBusy()) return;
+      if (cloud.ready && !force && userIsBusy()) return;
       cloud.pending = false;
       const remote = new Map(snap.docs.map(d => [d.id, d.data()]));
       const first = !cloud.base;
@@ -952,6 +1012,7 @@
         return;
       }
       cloud.retry = 0;
+      if (!cloud.dirty && !cloud.skipped) clearBig();
       if (!cloud.timer) setCloudStatus(problem ? 'erro' : 'salvo', problem);
       if (cloud.pending) applyCloud();
     }
@@ -989,9 +1050,16 @@
       } catch (e) { showToast('O backup não foi baixado.'); }
     }
     async function startCloud() {
-      if (!CLOUD_ON || !isAuthenticated()) return;
+      if (!CLOUD_ON) {
+        setCloudStatus('local');
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        await restoreBig();
+        return;
+      }
+      if (!isAuthenticated()) return;
       setCloudStatus('abrindo');
       if (!cloud.base) showGate(true);
+      await restoreBig();
       const late = setTimeout(() => {
         document.getElementById('cloud-gate-msg').textContent = 'Está demorando mais que o normal. Confira sua internet; continuo tentando.';
         document.getElementById('cloud-gate-btn').classList.remove('hidden');
@@ -1052,7 +1120,7 @@
         Object.assign(state, prev);
         saveState();
         render();
-        showToast('Ação desfeita (Ctrl+Z)!');
+       
         return true;
       } catch (e) {
         return false;
@@ -1080,8 +1148,9 @@
         showToast('Copiado!');
       } catch (e) { showToast('Copie manualmente'); }
     }
-    function openModal(html) {
+    function openModal(html, sheet = false) {
       const ov = document.getElementById('modal-overlay');
+      ov.classList.toggle('sheet', sheet);
       document.getElementById('modal-body').innerHTML = html;
       ov.classList.remove('hidden'); ov.classList.add('flex');
     }
@@ -1125,7 +1194,7 @@
       else while (target.compareDocumentPosition(chip) & 4) chip.after(chip.previousElementSibling);
     };
     const isSorting = () => sortMode === currentRoute;
-    const sortButton = count => count < 2 ? '' : `<button type="button" data-sort-toggle aria-pressed="${isSorting()}" class="${isSorting() ? 'btn-dark' : 'btn-ghost'} shrink-0 px-4 py-2 rounded-full text-xs font-bold cursor-pointer">${isSorting() ? 'Concluir' : 'Editar ordem'}</button>`;
+    const sortButton = count => count < 2 ? '' : `<button type="button" data-sort-toggle aria-label="${isSorting() ? 'Concluir' : 'Editar a ordem'}" title="${isSorting() ? 'Concluir' : 'Mudar a ordem arrastando'}" class="${isSorting() ? 'btn-dark' : 'btn-ghost'} shrink-0 px-4 py-2 rounded-full text-xs font-bold cursor-pointer">${isSorting() ? 'Concluir' : 'Editar'}</button>`;
     const sortHint = () => isSorting() ? `<p role="status" class="text-xs font-bold mt-1">Arraste para mudar a ordem${matchMedia('(pointer: coarse)').matches ? ' (segure e arraste)' : ''}. Quando terminar, toque em Concluir.</p>` : '';
     document.addEventListener('click', e => {
       if (!e.target.closest('[data-sort-toggle]')) return;
@@ -1215,6 +1284,23 @@
         saveState();
       });
     }
+    function getPalettes() {
+      const myPalettes = Array.isArray(state.settings.palettes) ? state.settings.palettes : [];
+      const PRESET_NAMES = { angel: 'Angel', rosa: 'Rosa', pessego: 'Pêssego', lavanda: 'Lavanda', ceu: 'Céu' };
+      const hiddenPresets = Array.isArray(state.settings.hiddenPresets) ? state.settings.hiddenPresets : [];
+      const palOrder = Array.isArray(state.settings.paletteOrder) ? state.settings.paletteOrder : [];
+      const place = id => { const i = palOrder.indexOf(id); return i < 0 ? palOrder.length : i; };
+      return [
+        ...Object.keys(PRESET_THEMES).filter(k => !hiddenPresets.includes(k)).map(k => ({ id: k, name: PRESET_NAMES[k] || k, preset: true, ...PRESET_THEMES[k] })),
+        ...myPalettes
+      ].sort((x, y) => place(x.id) - place(y.id));
+    }
+    const paletteDots = pal => `<span class="flex -space-x-1">${PALETTE_KEYS.map(([k]) => `<span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background-color:${escHtml(pal[k])}"></span>`).join('')}</span>`;
+    const prefersDark = matchMedia('(prefers-color-scheme: dark)');
+    const themeMode = () => state.settings.themeMode || (state.settings.darkMode ? 'dark' : 'light');
+    const isDark = () => themeMode() === 'auto' ? prefersDark.matches : themeMode() === 'dark';
+    prefersDark.addEventListener('change', () => { if (themeMode() === 'auto') applyTheme(); });
+    function setThemeMode(mode) { state.settings.themeMode = mode; state.settings.darkMode = isDark(); saveState(); applyTheme(); }
     function applyTheme() {
       const root = document.documentElement;
       const c = (state.settings && state.settings.colors) || PRESET_THEMES.angel;
@@ -1226,7 +1312,7 @@
       const darkSide = textOn(c.primary) === '#ffffff';
       root.style.setProperty('--nav-active-bg', darkSide ? '#ffffff' : '#1e1b1e');
       root.style.setProperty('--nav-active-text', darkSide ? '#1e1b1e' : '#faf8f5');
-      document.body.classList.toggle('dark-mode', !!state.settings.darkMode);
+      document.body.classList.toggle('dark-mode', isDark());
       const name = state.settings.studioName || 'MiwaHub';
       document.getElementById('sidebar-studio-name').textContent = name;
       document.getElementById('header-studio-name').textContent = name;
@@ -1240,7 +1326,7 @@
         logoBox.textContent = name.charAt(0).toUpperCase();
       }
       const themeBtn = document.getElementById('btn-toggle-theme');
-      if (themeBtn) themeBtn.textContent = state.settings.darkMode ? 'Modo claro' : 'Modo escuro';
+      if (themeBtn) themeBtn.textContent = isDark() ? 'Modo claro' : 'Modo escuro';
     }
     function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
@@ -1499,7 +1585,6 @@
             state.orders = state.orders.filter(x => x.id !== o.id);
             saveState();
             renderPedidos(container);
-            showToast('Pedido excluído!');
           }, 'Excluir');
         }
 
@@ -1533,7 +1618,6 @@
             if (!Array.isArray(existingOrder.checklist) || existingOrder.checklist.length === 0) {
               existingOrder.checklist = combinedChecklistTexts.map((text, i) => ({ id: 'ck' + Date.now() + '-' + i, text, done: false }));
             }
-            showToast('Pedido atualizado!');
           } else {
             state.orders.unshift({
               id: 'ord' + Date.now(),
@@ -1559,7 +1643,6 @@
               versions: [],
               comments: []
             });
-            showToast('Pedido criado!');
           }
           saveState();
           closeModal();
@@ -1672,7 +1755,6 @@
             state.orders = state.orders.filter(x => x.id !== ord.id);
             saveState();
             renderPedidos(container);
-            showToast('Pedido excluído!');
           });
         };
       });
@@ -1728,7 +1810,6 @@
           selectedOrderId = null;
           saveState();
           renderPedidos(container);
-          showToast('Pedido excluído!');
         });
       };
     }
@@ -1814,7 +1895,7 @@
             t.title = newTitle;
             t.priority = document.getElementById('et-prio').value;
             t.day = document.getElementById('et-day').value;
-            saveState(); closeModal(); renderMeuDia(container); showToast('Tarefa atualizada!');
+            saveState(); closeModal(); renderMeuDia(container);
           };
         };
       });
@@ -1826,7 +1907,7 @@
           confirmAction(`Excluir a tarefa "${escHtml(t.title)}"?`, () => {
             pushStudioUndo();
             state.tasks = state.tasks.filter(x => x.id !== t.id);
-            saveState(); renderMeuDia(container); showToast('Tarefa excluída!');
+            saveState(); renderMeuDia(container);
           }, 'Excluir');
         };
       });
@@ -2023,7 +2104,6 @@
               saveState();
               closeModal();
               renderProjetos(container);
-              showToast('Projeto excluído!');
             });
           };
         }
@@ -2051,7 +2131,6 @@
             existingProject.type = typeLabel;
             existingProject.deliveries = deliveries;
             recalcProgress(existingProject);
-            showToast('Projeto atualizado!');
           } else {
             const newProj = {
               id: 'p' + Date.now(),
@@ -2065,7 +2144,6 @@
             };
             recalcProgress(newProj);
             state.projects.unshift(newProj);
-            showToast('Projeto criado!');
           }
           saveState();
           closeModal();
@@ -2216,7 +2294,6 @@
               saveState();
               closeModal();
               renderClientes(container);
-              showToast('Cliente excluído!');
             });
           };
         }
@@ -2235,7 +2312,6 @@
             existingClient.status = status;
             existingClient.daysWaiting = daysWaiting;
             existingClient.description = description;
-            showToast('Cliente atualizado!');
           } else {
             state.clients.unshift({
               id: 'c' + Date.now(),
@@ -2245,7 +2321,6 @@
               daysWaiting,
               description
             });
-            showToast('Cliente adicionado!');
           }
           saveState();
           closeModal();
@@ -2436,21 +2511,14 @@
       sheet.oninput = () => { d.customText = sheet.innerText; saveState(); };
       container.querySelector('#ct-pdf').onclick = () => window.print();
       container.querySelector('#ct-copy').onclick = () => copyText(sheet.innerText);
-      container.querySelector('#ct-reset').onclick = () => { d.customText = ''; saveState(); renderContratos(container); showToast('Restaurado!'); };
+      container.querySelector('#ct-reset').onclick = () => { d.customText = ''; saveState(); renderContratos(container); };
     }
 
     function renderPersonalizar(container) {
       const c = (state.settings && state.settings.colors) || PRESET_THEMES.angel;
       const myPalettes = Array.isArray(state.settings.palettes) ? state.settings.palettes : [];
-      const PRESET_NAMES = { angel: 'Angel', rosa: 'Rosa', pessego: 'Pêssego', lavanda: 'Lavanda', ceu: 'Céu' };
       const hiddenPresets = Array.isArray(state.settings.hiddenPresets) ? state.settings.hiddenPresets : [];
-      const palOrder = Array.isArray(state.settings.paletteOrder) ? state.settings.paletteOrder : [];
-      const place = id => { const i = palOrder.indexOf(id); return i < 0 ? palOrder.length : i; };
-      const palettes = [
-        ...Object.keys(PRESET_THEMES).filter(k => !hiddenPresets.includes(k)).map(k => ({ id: k, name: PRESET_NAMES[k] || k, preset: true, ...PRESET_THEMES[k] })),
-        ...myPalettes
-      ].sort((x, y) => place(x.id) - place(y.id));
-      const paletteDots = pal => `<span class="flex -space-x-1">${PALETTE_KEYS.map(([k]) => `<span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background-color:${escHtml(pal[k])}"></span>`).join('')}</span>`;
+      const palettes = getPalettes();
       container.innerHTML = `
         <div class="panel-card-strong p-6 space-y-5 max-w-2xl">
           <div>
@@ -2517,11 +2585,11 @@
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = ev => { state.settings.logoDataUrl = String(ev.target?.result || ''); saveState(); applyTheme(); renderPersonalizar(container); showToast('Foto atualizada!'); };
+        reader.onload = ev => { state.settings.logoDataUrl = String(ev.target?.result || ''); saveState(); applyTheme(); renderPersonalizar(container); };
         reader.readAsDataURL(file);
       };
       const rmBtn = container.querySelector('#pz-photo-rm');
-      if (rmBtn) rmBtn.onclick = () => confirmAction('Remover a foto do estúdio?', () => { state.settings.logoDataUrl = ''; saveState(); applyTheme(); renderPersonalizar(container); showToast('Foto removida!'); }, 'Remover');
+      if (rmBtn) rmBtn.onclick = () => confirmAction('Remover a foto do estúdio?', () => { state.settings.logoDataUrl = ''; saveState(); applyTheme(); renderPersonalizar(container); }, 'Remover');
       const pickColors = pal => Object.fromEntries(PALETTE_KEYS.map(([k]) => [k, pal[k]]));
       // Redesenha a tela sem perder o que já foi digitado nos campos de texto.
       const refresh = () => {
@@ -2567,18 +2635,18 @@
           const now = Array.isArray(state.settings.palettes) ? state.settings.palettes : [];
           state.settings.palettes = now.some(x => x.id === saved.id) ? now.map(x => x.id === saved.id ? saved : x) : [...now, saved];
           state.settings.colors = { ...draft };
-          closeModal(); refresh(); showToast(pal ? 'Paleta atualizada!' : 'Paleta criada!');
+          closeModal(); refresh();
         };
         if (pal) document.getElementById('pal-del').onclick = () => removeMine(pal);
       };
       container.querySelector('#pz-new-pal').onclick = () => openPaletteModal();
       container.querySelectorAll('[data-pal-use]').forEach(b => b.onclick = () => {
         const pal = palettes.find(x => x.id === b.dataset.palUse);
-        if (pal) { state.settings.colors = pickColors(pal); refresh(); showToast('Paleta aplicada!'); }
+        if (pal) { state.settings.colors = pickColors(pal); refresh(); }
       });
       const removeMine = pal => confirmAction(`Apagar a paleta "${escHtml(pal.name)}"? As cores em uso continuam as mesmas.`, () => {
         state.settings.palettes = (state.settings.palettes || []).filter(x => x.id !== pal.id);
-        refresh(); showToast('Paleta apagada!');
+        refresh();
       }, 'Apagar');
       container.querySelectorAll('[data-pal-del]').forEach(b => b.onclick = () => {
         const pal = palettes.find(x => x.id === b.dataset.palDel);
@@ -2586,11 +2654,11 @@
         if (!pal.preset) { removeMine(pal); return; }
         confirmAction(`Apagar a paleta "${pal.name}"? As cores em uso continuam as mesmas.`, () => {
           state.settings.hiddenPresets = [...hiddenPresets, pal.id];
-          refresh(); showToast('Paleta apagada!');
+          refresh();
         }, 'Apagar');
       });
       const bringBack = container.querySelector('#pz-pal-back');
-      if (bringBack) bringBack.onclick = () => { state.settings.hiddenPresets = []; refresh(); showToast('Paletas prontas de volta!'); };
+      if (bringBack) bringBack.onclick = () => { state.settings.hiddenPresets = []; refresh(); };
       const palList = container.querySelector('#pal-list');
       const saveOrder = () => { state.settings.paletteOrder = [...palList.children].map(x => x.dataset.palChip); saveState(); };
       makeSortable(palList, saveOrder);
@@ -2614,55 +2682,103 @@
         saveState(); applyTheme();
       };
       ['#pz-primary', '#pz-secondary', '#pz-accent', '#pz-lavender'].forEach(sel => { container.querySelector(sel).oninput = syncPickers; });
-      container.querySelector('#pz-save').onclick = () => { state.settings.studioName = document.getElementById('pz-name').value.trim() || 'MiwaHub'; state.settings.tagline = document.getElementById('pz-tagline').value.trim(); syncPickers(); showToast('Personalização salva!'); };
-      container.querySelector('#pz-reset').onclick = () => { state.settings.colors = { ...PRESET_THEMES.angel }; saveState(); applyTheme(); renderPersonalizar(container); showToast('Restaurado para Angel!'); };
+      container.querySelector('#pz-save').onclick = () => { state.settings.studioName = document.getElementById('pz-name').value.trim() || 'MiwaHub'; state.settings.tagline = document.getElementById('pz-tagline').value.trim(); syncPickers(); };
+      container.querySelector('#pz-reset').onclick = () => { state.settings.colors = { ...PRESET_THEMES.angel }; saveState(); applyTheme(); renderPersonalizar(container); };
     }
 
+    function syncPanel(full) {
+      const c = state.settings.colors || PRESET_THEMES.angel, on = CLOUD_ON && cloud.status !== 'local';
+      const chip = (attr, label, active) => `<button type="button" ${attr} aria-pressed="${active}" class="${active ? 'btn-dark' : 'btn-ghost'} px-4 py-2.5 rounded-full text-sm font-semibold cursor-pointer inline-flex items-center gap-2">${label}</button>`;
+      const who = HOST && HOST.auth && HOST.auth.email ? `Conectada como <strong class="break-words">${escHtml(HOST.auth.email)}</strong>.` : 'Conectada pela sua conta Claude.';
+      const btn = 'px-5 py-3 rounded-full text-sm font-semibold cursor-pointer';
+      return `
+        <section class="space-y-3">
+          <h2 class="text-xl font-extrabold">Sincronização</h2>
+          <p class="text-sm">${on ? `${who} O que você adiciona aqui aparece nos seus outros aparelhos.` : 'Ainda não conectada. Por enquanto, tudo fica salvo só neste aparelho.'}</p>
+          ${on ? `
+            <p data-cloud-long role="status" class="text-xs" style="color: var(--text-muted);">${escHtml(cloudLongText())}</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-sync-now class="btn-dark ${btn}">Sincronizar agora</button>
+              ${HOST.auth ? `<button type="button" data-sync-out class="btn-ghost ${btn}">Sair da conta</button>` : ''}
+            </div>` : (CLOUD_ON ? '' : '<p class="text-xs" style="color: var(--text-muted);">Para conectar, falta preencher o endereço do Supabase no arquivo config.js.</p>')}
+        </section>
+        <section class="space-y-3 pt-6 border-t border-dashed" style="border-color: var(--border);">
+          <h2 class="text-xl font-extrabold">Visual</h2>
+          <div class="flex flex-wrap gap-2">${getPalettes().map(p => chip(`data-sync-pal="${escHtml(p.id)}"`, paletteDots(p) + escHtml(p.name), sameColors(p, c))).join('')}</div>
+          <div class="flex flex-wrap gap-2">${[['light', 'Claro'], ['dark', 'Noturno'], ['auto', 'Automático']].map(([k, l]) => chip(`data-sync-mode="${k}"`, l, themeMode() === k)).join('')}</div>
+        </section>
+        <section class="space-y-3 pt-6 border-t border-dashed" style="border-color: var(--border);">
+          <h2 class="text-xl font-extrabold">Cópia de segurança</h2>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-sync-down class="btn-dark ${btn}">Baixar backup</button>
+            <label class="btn-ghost ${btn}">Restaurar backup<input data-sync-up type="file" accept="application/json,.json" class="hidden" /></label>
+          </div>
+          ${full ? `<div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-semibold" style="color: var(--text-muted);">
+            <button type="button" data-sync-copy class="underline cursor-pointer py-1">Copiar dados sem os arquivos</button>
+            <button type="button" data-sync-reset class="underline cursor-pointer py-1">Voltar aos dados de exemplo</button>
+          </div>` : ''}
+        </section>`;
+    }
+    async function syncNow() {
+      if (!cloud.col) return;
+      setCloudStatus('salvando');
+      const reached = HOST.refresh ? await HOST.refresh() : navigator.onLine !== false;
+      applyCloud(true);
+      clearTimeout(cloud.timer); cloud.timer = null;
+      if (cloud.ready) await pushCloud();
+      if (!reached) setCloudStatus('offline');
+    }
+    function bindSyncPanel(box, redraw) {
+      const on = (sel, fn) => box.querySelectorAll(sel).forEach(el => { el.onclick = () => fn(el); });
+      on('[data-sync-now]', async el => {
+        el.disabled = true; el.textContent = 'Sincronizando…';
+        try { await syncNow(); } finally { el.disabled = false; el.textContent = 'Sincronizar agora'; }
+      });
+      on('[data-sync-out]', () => document.getElementById('btn-logout').click());
+      on('[data-sync-pal]', el => {
+        const pal = getPalettes().find(x => x.id === el.dataset.syncPal);
+        if (!pal) return;
+        state.settings.colors = Object.fromEntries(PALETTE_KEYS.map(([k]) => [k, pal[k]]));
+        saveState(); applyTheme(); redraw();
+      });
+      on('[data-sync-mode]', el => { setThemeMode(el.dataset.syncMode); redraw(); });
+      on('[data-sync-down]', async el => {
+        el.disabled = true; el.textContent = 'Preparando…';
+        try { await downloadBackup(); } finally { el.disabled = false; el.textContent = 'Baixar backup'; }
+      });
+      on('[data-sync-copy]', () => copyText(JSON.stringify(buildSnapshotPayload())));
+      on('[data-sync-reset]', () => confirmAction(CLOUD_ON ? 'Voltar aos dados de exemplo? Isso apaga seus dados em todos os aparelhos.' : 'Voltar aos dados de exemplo? Isso apaga seus dados.', () => { state = createDefaultData(); saveState(); render(); }, 'Apagar e voltar'));
+      box.querySelectorAll('[data-sync-up]').forEach(inp => {
+        inp.onchange = async () => {
+          const file = inp.files && inp.files[0];
+          inp.value = '';
+          if (!file) return;
+          let data = null;
+          try { data = JSON.parse(await file.text()); } catch (e) {}
+          if (!data || typeof data !== 'object' || Array.isArray(data)) { showToast('Arquivo JSON inválido.'); return; }
+          confirmAction(`Restaurar "${escHtml(file.name)}"? Ele substitui tudo o que está no app${CLOUD_ON ? ', em todos os aparelhos' : ''}.`, () => {
+            const def = createDefaultData();
+            state = { ...def, ...data, settings: { ...def.settings, ...(data.settings || {}), sync: state.settings.sync } };
+            delete state.__sync; delete state.__savedAt;
+            saveState(); render();
+          }, 'Restaurar');
+        };
+      });
+    }
+    function openSyncSheet() {
+      const draw = () => {
+        openModal(`<h1 class="text-2xl font-extrabold mb-5">Salvar</h1><div id="sync-sheet" class="space-y-6">${syncPanel(false)}</div>`, true);
+        bindSyncPanel(document.getElementById('sync-sheet'), () => { draw(); if (currentRoute === 'configuracoes') render(); });
+      };
+      draw();
+    }
     function renderConfiguracoes(container) {
       container.innerHTML = `
-        <div class="space-y-4 max-w-2xl">
-          ${CLOUD_ON ? `
-          <div class="panel-card-strong p-6 space-y-3">
-            <h1 class="text-2xl font-extrabold">Sincronização</h1>
-            <p id="cloud-long" class="text-sm font-semibold" role="status">${cloudLongText()}</p>
-            <p class="text-xs" style="color: var(--text-muted);">Para usar no celular ou em outro computador, abra este mesmo link entrando com ${HOST.auth ? 'o mesmo e-mail e senha' : 'a sua conta Claude'}. O que você muda em um aparelho aparece nos outros.</p>
-          </div>` : `
-          <div class="panel-card-strong p-6 space-y-3">
-            <h1 class="text-2xl font-extrabold">Sincronização</h1>
-            <p class="text-sm font-semibold">Desligada: os dados estão salvos só neste navegador.</p>
-            <p class="text-xs" style="color: var(--text-muted);">Para sincronizar, preencha o arquivo config.js seguindo o LEIA-ME.</p>
-          </div>`}
-          <div class="panel-card-strong p-6 space-y-4">
-            <h2 class="text-lg font-extrabold">Backup local & JSON</h2>
-            <div class="flex flex-wrap gap-2">
-              <button id="cfg-dl" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">Baixar backup completo</button>
-              <button id="cfg-exp" type="button" class="btn-ghost px-4 py-2 rounded-full text-xs cursor-pointer">Copiar JSON (sem arquivos)</button>
-              <label class="btn-ghost px-4 py-2 rounded-full text-xs cursor-pointer">Importar JSON<input id="cfg-imp" type="file" accept="application/json,.json" class="hidden" /></label>
-              <button id="cfg-rst" type="button" class="btn-dark px-4 py-2 rounded-full text-xs cursor-pointer">Restaurar padrão</button>
-            </div>
-          </div>
-        </div>
-      `;
-      container.querySelector('#cfg-dl').onclick = async e => {
-        const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Preparando…';
-        try { await downloadBackup(); } finally { btn.disabled = false; btn.textContent = 'Baixar backup completo'; }
-      };
-      container.querySelector('#cfg-exp').onclick = () => copyText(JSON.stringify(buildSnapshotPayload()));
-      container.querySelector('#cfg-imp').onchange = e => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          try {
-            const imported = JSON.parse(String(ev.target?.result || '{}'));
-            const def = createDefaultData();
-            state = { ...def, ...imported, settings: { ...def.settings, ...(imported.settings || {}), sync: state.settings.sync } };
-            saveState(); render(); showToast('Backup importado!');
-          } catch (err) { showToast('Arquivo JSON inválido.'); }
-        };
-        reader.readAsText(file);
-      };
-      container.querySelector('#cfg-rst').onclick = () => confirmAction(CLOUD_ON ? 'Restaurar os dados de exemplo? Isso apaga seus dados em todos os aparelhos.' : 'Restaurar dados padrão?', () => { state = createDefaultData(); saveState(); render(); showToast('Restaurado!'); });
+        <div class="max-w-2xl space-y-4">
+          <h1 class="text-2xl font-extrabold">Configurações</h1>
+          <div class="panel-card-strong p-5 sm:p-6 space-y-6">${syncPanel(true)}</div>
+        </div>`;
+      bindSyncPanel(container, () => renderConfiguracoes(container));
     }
 
     function renderArquivos(container) {
@@ -2741,7 +2857,7 @@
                     dataUrl: r.target?.result,
                     content: file.type || 'Arquivo'
                   });
-                  saveState(); closeModal(); renderArquivos(container); showToast('Arquivo adicionado!');
+                  saveState(); closeModal(); renderArquivos(container);
                 };
                 reader.readAsDataURL(file);
                 return;
@@ -2764,7 +2880,7 @@
                       dataUrl: r.target?.result,
                       content: vUrl || vFile.name
                     });
-                    saveState(); closeModal(); renderArquivos(container); showToast('Vídeo salvo!');
+                    saveState(); closeModal(); renderArquivos(container);
                   };
                   reader.readAsDataURL(vFile);
                   return;
@@ -2778,18 +2894,18 @@
                   title,
                   content: vUrl
                 });
-                saveState(); closeModal(); renderArquivos(container); showToast('Vídeo adicionado!');
+                saveState(); closeModal(); renderArquivos(container);
                 return;
               }
               if (kind === 'link') {
                 const url = document.getElementById('ai-url')?.value.trim() || '';
                 folder.items.unshift({ id: 'fi' + Date.now(), type: 'link', title, content: url });
-                saveState(); closeModal(); renderArquivos(container); showToast('Link adicionado!');
+                saveState(); closeModal(); renderArquivos(container);
                 return;
               }
               const text = document.getElementById('ai-text')?.value.trim() || '';
               folder.items.unshift({ id: 'fi' + Date.now(), type: 'note', title, content: text });
-              saveState(); closeModal(); renderArquivos(container); showToast('Texto adicionado!');
+              saveState(); closeModal(); renderArquivos(container);
             };
           };
 
@@ -2884,7 +3000,7 @@
               const newName = document.getElementById('ff-ren-name').value.trim();
               if (!newName) return;
               folder.name = newName;
-              saveState(); closeModal(); renderArquivos(container); showToast('Nome da pasta atualizado!');
+              saveState(); closeModal(); renderArquivos(container);
             };
           };
           const plusBtn = container.querySelector('#ff-plus-btn');
@@ -2939,7 +3055,7 @@
               confirmAction(`Tem certeza que deseja excluir "${it.title || 'este item'}"?`, () => {
                 pushStudioUndo();
                 folder.items = folder.items.filter(x => x.id !== it.id);
-                saveState(); renderArquivos(container); showToast('Item excluído!');
+                saveState(); renderArquivos(container);
               });
             };
             document.getElementById('fi-edit-form').onsubmit = ev => {
@@ -2955,7 +3071,7 @@
                 const ct = document.getElementById('fi-edit-content');
                 if (ct) it.content = ct.value.trim();
               }
-              saveState(); closeModal(); renderArquivos(container); showToast('Item atualizado!');
+              saveState(); closeModal(); renderArquivos(container);
             };
           });
           return;
@@ -2996,7 +3112,7 @@
           const name = document.getElementById('fff-n').value.trim();
           if (!name) return;
           state.fileFolders.unshift({ id: 'ff' + Date.now(), name, description: '', items: [] });
-          saveState(); closeModal(); renderArquivos(container); showToast('Pasta criada!');
+          saveState(); closeModal(); renderArquivos(container);
         };
       };
       container.querySelectorAll('[data-open-ff]').forEach(el => {
@@ -3027,7 +3143,7 @@
           const newName = document.getElementById('ff-ren-card-name').value.trim();
           if (!newName) return;
           target.name = newName;
-          saveState(); closeModal(); renderArquivos(container); showToast('Nome da pasta atualizado!');
+          saveState(); closeModal(); renderArquivos(container);
         };
       });
       container.querySelectorAll('[data-del-ff]').forEach(b => b.onclick = () => confirmAction('Apagar pasta?', () => { state.fileFolders = state.fileFolders.filter(x => x.id !== b.dataset.delFf); saveState(); renderArquivos(container); }));
@@ -3136,10 +3252,8 @@
           const checklist = document.getElementById('dt-checklist').value.split('\n').map(s => s.trim()).filter(Boolean);
           if (isEdit) {
             list[existingIdx] = { ...current, label, color: chosenColor, specs, checklist };
-            showToast('Tipo de entrega atualizado!');
           } else {
             list.push({ id: label, label, color: chosenColor, specs, checklist });
-            showToast('Tipo de entrega adicionado!');
           }
           saveState(); closeModal(); renderEntregas(container);
         };
@@ -3148,12 +3262,12 @@
       container.innerHTML = `
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h1 class="text-2xl font-extrabold">Tipos de Entrega</h1>
-            <button id="dt-add-btn" type="button" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+ Novo tipo</button>
+            <div><h1 class="text-2xl font-extrabold">Tipos de Entrega</h1>${sortHint()}</div>
+            <div class="flex flex-wrap gap-2">${sortButton(list.length)}<button id="dt-add-btn" type="button" aria-label="Novo tipo de entrega" title="Novo tipo de entrega" class="btn-primary px-4 py-2 rounded-full text-xs cursor-pointer">+</button></div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div id="dt-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             ${list.map((t, idx) => `
-              <div draggable="true" data-dt-card="${idx}" class="panel-card-strong p-5 space-y-2 relative transition">
+              <div data-sort-id="${escHtml(t.id)}" class="panel-card-strong p-5 space-y-2 relative">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0" style="background:${t.color || getDeliveryColor(t.id || t.label)};"></span>
@@ -3177,6 +3291,7 @@
         </div>
       `;
 
+      makeListSortable(container.querySelector('#dt-grid'), 'deliveryTypes');
       container.querySelector('#dt-add-btn').onclick = () => openDeliveryModal(null);
       container.querySelectorAll('[data-dt-menu-btn]').forEach(btn => {
         btn.onclick = e => {
@@ -3198,7 +3313,7 @@
           const item = list[idx];
           if (!item) return;
           confirmAction(`Excluir "${item.label}"?`, () => {
-            list.splice(idx, 1); saveState(); renderEntregas(container); showToast('Tipo de entrega excluído!');
+            list.splice(idx, 1); saveState(); renderEntregas(container);
           });
         };
       });
@@ -3268,7 +3383,7 @@
         if (delBtn) delBtn.onclick = () => confirmAction(`Excluir a nota "${escHtml(existingNote.title)}"?`, () => {
           pushStudioUndo();
           state.calendarNotes = state.calendarNotes.filter(n => n.id !== existingNote.id);
-          saveState(); renderCalendario(container); showToast('Nota excluída!');
+          saveState(); renderCalendario(container);
         }, 'Excluir');
       };
 
@@ -3296,7 +3411,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h1 class="text-2xl font-extrabold capitalize">${monthLabel}</h1>
-              <p class="text-xs" style="color: var(--text-muted);">Clique em um dia para adicionar uma nota. Arraste uma nota para mudar de dia (no celular, segure e arraste).</p>
+              <p class="text-xs" style="color: var(--text-muted);">Clique em um dia para adicionar uma nota. Arraste uma nota para mudar de dia ou de posição (no celular, segure e arraste).</p>
             </div>
             <div class="flex items-center gap-2">
               <button id="cal-prev" type="button" class="btn-ghost px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer">‹</button>
@@ -3328,10 +3443,18 @@
           if (e.button !== 0) return;
           const touch = e.pointerType !== 'mouse', sx = e.clientX, sy = e.clientY, box = el.getBoundingClientRect();
           let ghost = null, overDay = null;
-          const mark = day => {
+          let nextNote = null, line = null;
+          const mark = (day, y) => {
             if (overDay) overDay.style.outline = '';
-            overDay = day;
-            if (overDay) overDay.style.outline = '2px dashed var(--text-main)';
+            if (line) line.style.boxShadow = '';
+            overDay = day; line = nextNote = null;
+            if (!overDay) return;
+            overDay.style.outline = '2px dashed var(--text-main)';
+            // A linha mostra entre quais notas ela vai entrar.
+            const others = [...overDay.querySelectorAll('[data-cal-note]')].filter(x => x !== el);
+            nextNote = others.find(x => { const b = x.getBoundingClientRect(); return y < b.top + b.height / 2; }) || null;
+            line = nextNote || others[others.length - 1] || null;
+            if (line) line.style.boxShadow = `0 ${nextNote ? -3 : 3}px 0 var(--text-main)`;
           };
           const lift = () => {
             ghost = el.cloneNode(true);
@@ -3352,7 +3475,7 @@
             }
             ghost.style.transform = `translate(${dx}px, ${dy}px)`;
             const under = document.elementFromPoint(ev.clientX, ev.clientY);
-            mark(under ? under.closest('[data-cal-day]') : null);
+            mark(under ? under.closest('[data-cal-day]') : null, ev.clientY);
           };
           const end = () => {
             clearTimeout(hold);
@@ -3367,18 +3490,24 @@
           };
           const drop = ev => {
             if (ev.pointerId !== e.pointerId) return;
-            const dragged = !!ghost, day = overDay && overDay.dataset.calDay;
+            const dragged = !!ghost, day = overDay && overDay.dataset.calDay, nextId = nextNote && nextNote.dataset.calNote;
             end();
             if (!dragged) return;
             const block = c => { c.stopPropagation(); c.preventDefault(); };
             window.addEventListener('click', block, true);
             setTimeout(() => window.removeEventListener('click', block, true), 60);
             const note = state.calendarNotes.find(n => n.id === el.dataset.calNote);
-            if (!note || !day || day === note.dateKey) return;
+            if (!note || !day) return;
+            const changedDay = day !== note.dateKey;
+            const rest = state.calendarNotes.filter(n => n !== note);
+            const at = nextId ? rest.findIndex(n => n.id === nextId) : rest.length;
+            const next = [...rest.slice(0, at), note, ...rest.slice(at)];
+            const order = list => list.filter(n => n.dateKey === day).map(n => n.id).join();
+            if (!changedDay && order(next) === order(state.calendarNotes)) return;
             pushStudioUndo();
             note.dateKey = day;
+            state.calendarNotes = next;
             saveState(); renderCalendario(container);
-            showToast(`Movido para ${day.split('-').reverse().slice(0, 2).join('/')}`);
           };
           const esc = k => { if (k.key === 'Escape') end(); };
           const noScroll = t => { if (ghost && t.cancelable) t.preventDefault(); };
@@ -3523,7 +3652,7 @@
             const orig = state.boardsList.find(b => b.id === btn.dataset.brdDup);
             if (!orig) return;
             const clone = JSON.parse(JSON.stringify(orig)); clone.id = 'brd-' + Date.now(); clone.name = `${orig.name} (cópia)`; clone.updatedAt = new Date().toLocaleDateString('pt-BR');
-            state.boardsList.unshift(clone); saveState(); renderBoards(container); showToast('Board duplicado!');
+            state.boardsList.unshift(clone); saveState(); renderBoards(container);
           };
         });
         container.querySelectorAll('[data-brd-del]').forEach(btn => {
@@ -3531,7 +3660,7 @@
             e.stopPropagation();
             const target = state.boardsList.find(b => b.id === btn.dataset.brdDel);
             if (!target) return;
-            confirmAction(`Excluir o board "${target.name}"?`, () => { state.boardsList = state.boardsList.filter(b => b.id !== target.id); saveState(); renderBoards(container); showToast('Board excluído!'); });
+            confirmAction(`Excluir o board "${target.name}"?`, () => { state.boardsList = state.boardsList.filter(b => b.id !== target.id); saveState(); renderBoards(container); });
           };
         });
         return;
@@ -3553,7 +3682,8 @@
       const getMaxZ = () => board.items.reduce((m, it) => Math.max(m, it.z || 1), 1);
       const getMinZ = () => board.items.reduce((m, it) => Math.min(m, it.z || 1), 1);
 
-      const addImageElement = (src, x = 140, y = 120) => {
+      const addImageElement = async (original, x = 140, y = 120) => {
+        const src = await shrinkImage(original);
         const img = new Image();
         img.onload = () => {
           const maxW = 320;
@@ -3561,7 +3691,7 @@
           const w = Math.min(maxW, Math.max(140, img.naturalWidth || 240));
           const h = Math.round(w * ratio);
           const el = { id: 'el-' + Date.now() + Math.floor(Math.random() * 99), type: 'image', src, x: Math.round((x - boardViewport.x) / boardViewport.zoom), y: Math.round((y - boardViewport.y) / boardViewport.zoom), w, h, z: getMaxZ() + 1, fit: 'contain' };
-          board.items.push(el); selectedBoardItemIds = [el.id]; boardTool = 'select'; touchBoard(); renderBoards(container); showToast('Imagem adicionada!');
+          board.items.push(el); selectedBoardItemIds = [el.id]; boardTool = 'select'; touchBoard(); renderBoards(container);
         };
         img.src = src;
       };
@@ -3572,9 +3702,10 @@
           x: Math.round((x - boardViewport.x) / boardViewport.zoom),
           y: Math.round((y - boardViewport.y) / boardViewport.zoom),
           w: 260, h: 110, z: getMaxZ() + 1, fontSize: 14, fontFamily: 'Inter', textColor: '#1e1b1e', bgColor: '#ffffff', align: 'left', autoSize: true,
-          html: '<div><strong>Título</strong></div><ul><li>Tópico principal<ul><li>Subtópico (use Tab / Shift+Tab)</li></ul></li></ul>'
+          html: ''
         };
         board.items.push(el); selectedBoardItemIds = [el.id]; boardTool = 'select'; touchBoard(); renderBoards(container);
+        setTimeout(() => { const ed = container.querySelector(`[data-bedit="${el.id}"]`); if (ed) ed.focus(); }, 0);
       };
 
       const selectedItem = selectedBoardItemIds.length === 1 ? board.items.find(it => it.id === selectedBoardItemIds[0]) || null : null;
@@ -3690,8 +3821,8 @@
             </select>
             <div class="flex items-center gap-1" title="Cor do texto">
               <span class="text-[10px] font-bold opacity-75">Cor</span>
-              ${['#1e1b1e', '#be185d', '#6d28d9'].map(tc => `<button type="button" data-tcolor="${tc}" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:${tc};"></button>`).join('')}
-              <input id="brd-txt-color" type="color" value="${(selectedItem && selectedItem.textColor) || '#1e1b1e'}" title="Cor personalizada do texto" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
+              ${['#1e1b1e'].map(tc => `<button type="button" data-tcolor="${tc}" class="w-4 h-4 rounded-full border border-black/20 cursor-pointer" style="background:${tc};"></button>`).join('')}
+              <span title="Escolher outra cor" class="relative w-5 h-5 rounded-full border border-black/20 overflow-hidden shrink-0" style="background:conic-gradient(#ef4444,#f59e0b,#84cc16,#06b6d4,#6366f1,#ec4899,#ef4444);"><input id="brd-txt-color" type="color" value="${(selectedItem && selectedItem.textColor) || '#1e1b1e'}" title="Cor personalizada do texto" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" /></span>
             </div>
             <div class="flex items-center gap-1" title="Grifar texto">
               <span class="text-[10px] font-bold opacity-75">Grifar</span>
@@ -3735,7 +3866,7 @@
                     <div data-bel="${it.id}" style="left:${it.x}px; top:${it.y}px; width:${it.w || 240}px; height:${it.h || 180}px; z-index:${it.z || 1}; border-color:${borderColor}; box-shadow:${shadow};" class="absolute rounded-2xl border overflow-hidden bg-white">
                       ${labelBadge ? `<div class="absolute top-2 left-2 z-10">${labelBadge}</div>` : ''}
                       <img src="${it.src}" alt="" draggable="false" class="w-full h-full pointer-events-none ${it.fit === 'cover' ? 'object-cover' : 'object-contain'}" />
-                      <div data-bres="${it.id}" title="Redimensionar" class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-[#1e1b1e] border-2 border-white cursor-se-resize ${isSel ? '' : 'opacity-0 hover:opacity-100'}"></div>
+                      <div data-bres="${it.id}" title="Redimensionar (segure Shift para manter a proporção)" class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-[#1e1b1e] border-2 border-white cursor-se-resize ${isSel ? '' : 'opacity-0 hover:opacity-100'}"></div>
                     </div>
                   `;
                 }
@@ -3746,7 +3877,7 @@
                       ${labelBadge}
                       <div class="font-extrabold text-xs">${it.title || 'Lista de tarefas'}</div>
                       <div class="space-y-1.5">
-                        ${todos.map((td, idx) => `<label class="flex items-start gap-2 text-xs cursor-pointer"><input type="checkbox" data-btodo-chk="${it.id}:${idx}" ${td.done ? 'checked' : ''} class="mt-0.5 accent-[#1e1b1e]" /><span class="${td.done ? 'line-through opacity-55' : ''}">${td.text}</span></label>`).join('')}
+                        ${todos.map((td, idx) => `<div class="flex items-start gap-2 text-xs"><input type="checkbox" data-btodo-chk="${it.id}:${idx}" ${td.done ? 'checked' : ''} aria-label="Concluir tarefa" /><span data-btodo-txt="${it.id}:${idx}" contenteditable="true" role="textbox" aria-label="Tarefa" data-placeholder="Escreva a tarefa" class="flex-1 min-w-0 outline-none select-text cursor-text break-words ${td.done ? 'line-through opacity-55' : ''}" style="padding-top:1px;">${escHtml(td.text)}</span></div>`).join('')}
                       </div>
                       <button type="button" data-btodo-add="${it.id}" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-black/5 hover:bg-black/10 cursor-pointer">+ Tarefa</button>
                       <div data-bres="${it.id}" title="Redimensionar" class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-[#1e1b1e] border-2 border-white cursor-se-resize ${isSel ? '' : 'opacity-0 hover:opacity-100'}"></div>
@@ -3788,9 +3919,6 @@
                 `;
               }).join('')}
             </div>
-            <div class="hidden md:block absolute bottom-3 left-3 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/80 text-[#57534e] border border-black/10 pointer-events-none">
-              Dica: Arraste com o botão esquerdo para selecionar vários · Alt+Arraste ou botão do meio move a tela · Ctrl+V cola imagens
-            </div>
           </div>
         </div>
       `;
@@ -3812,11 +3940,11 @@
         }
         if (tool === 'arrow-straight') {
           board.connections.push({ id: 'conn-' + Date.now(), fromId: null, toId: null, x1: bx, y1: by + 20, x2: bx + 180, y2: by - 20, kind: 'arrow-straight', color: '#1e1b1e' });
-          boardTool = 'select'; touchBoard(); renderBoards(container); showToast('Seta solta adicionada!'); return;
+          boardTool = 'select'; touchBoard(); renderBoards(container); return;
         }
         if (tool === 'todo') {
-          const el = { id: 'el-' + Date.now(), type: 'todo', x: bx, y: by, w: 240, h: 130, z: getMaxZ() + 1, title: 'Lista de tarefas', todos: [{ text: 'Nova tarefa', done: false }], bgColor: '#ffffff', textColor: '#1e1b1e' };
-          board.items.push(el); selectedBoardItemIds = [el.id]; boardTool = 'select'; touchBoard(); renderBoards(container); return;
+          const el = { id: 'el-' + Date.now(), type: 'todo', x: bx, y: by, w: 240, h: 130, z: getMaxZ() + 1, title: 'Lista de tarefas', todos: [{ text: '', done: false }], bgColor: '#ffffff', textColor: '#1e1b1e' };
+          board.items.push(el); selectedBoardItemIds = [el.id]; boardTool = 'select'; touchBoard(); renderBoards(container); focusTodo(el.id, 0); return;
         }
         if (tool === 'link') {
           openModal(`<h3 class="font-bold text-lg mb-3">Adicionar link</h3><form id="bl-form" class="space-y-3"><input id="bl-title" required placeholder="Título do link" class="pill-input" /><input id="bl-url" type="url" required placeholder="https://..." class="pill-input" /><button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">Adicionar</button></form>`);
@@ -3854,18 +3982,80 @@
           if (it && it.todos && it.todos[Number(idx)]) { it.todos[Number(idx)].done = chk.checked; touchBoard(); renderBoards(container); }
         };
       });
+      const focusTodo = (id, idx, atEnd = true) => {
+        const el = container.querySelector(`[data-btodo-txt="${id}:${idx}"]`);
+        if (!el) return;
+        el.focus();
+        const sel = window.getSelection(); sel.selectAllChildren(el);
+        if (atEnd) sel.collapseToEnd(); else sel.collapseToStart();
+      };
+      const changeTodos = (it, work) => {
+        pushBoardHistory();
+        if (!Array.isArray(it.todos)) it.todos = [];
+        work(it.todos); touchBoard(); renderBoards(container);
+      };
       container.querySelectorAll('[data-btodo-add]').forEach(btn => {
         btn.onclick = e => {
           e.stopPropagation();
           const it = board.items.find(x => x.id === btn.dataset.btodoAdd);
           if (!it) return;
-          openModal(`<h3 class="font-bold text-lg mb-3">Nova tarefa</h3><form id="btd-form" class="space-y-3"><input id="btd-text" required placeholder="O que precisa ser feito?" class="pill-input" /><button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-xs cursor-pointer">Adicionar</button></form>`);
-          document.getElementById('btd-form').onsubmit = ev => {
-            ev.preventDefault();
-            if (!Array.isArray(it.todos)) it.todos = [];
-            it.todos.push({ text: document.getElementById('btd-text').value.trim(), done: false });
-            touchBoard(); closeModal(); renderBoards(container);
-          };
+          changeTodos(it, list => list.push({ text: '', done: false }));
+          focusTodo(it.id, it.todos.length - 1);
+        };
+      });
+      // Enter cria a próxima tarefa; Backspace no começo junta com a anterior ou apaga a vazia.
+      container.querySelectorAll('[data-btodo-txt]').forEach(el => {
+        const cut = el.dataset.btodoTxt.lastIndexOf(':');
+        const id = el.dataset.btodoTxt.slice(0, cut), idx = Number(el.dataset.btodoTxt.slice(cut + 1));
+        const it = board.items.find(x => x.id === id);
+        const td = it && it.todos && it.todos[idx];
+        if (!td) return;
+        const text = () => el.textContent.replace(/\u00a0/g, ' ');
+        const around = () => {
+          const rg = window.getSelection().getRangeAt(0), pre = document.createRange(), post = document.createRange();
+          pre.selectNodeContents(el); pre.setEnd(rg.startContainer, rg.startOffset);
+          post.selectNodeContents(el); post.setStart(rg.endContainer, rg.endOffset);
+          return [pre.toString(), post.toString()];
+        };
+        const insertLines = (before, lines, after) => {
+          changeTodos(it, list => {
+            const rows = [...lines]; rows[0] = before + rows[0];
+            const last = rows.length - 1; rows[last] += after;
+            td.text = rows[0];
+            list.splice(idx + 1, 0, ...rows.slice(1).map(t => ({ text: t, done: false })));
+          });
+        };
+        el.onfocus = () => pushBoardHistory();
+        el.oninput = () => { td.text = text(); if (!td.text) el.textContent = ''; touchBoard(); };
+        el.onpaste = e => {
+          const t = e.clipboardData && e.clipboardData.getData('text/plain');
+          if (!t) return;
+          e.preventDefault(); e.stopPropagation();
+          const lines = t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+          if (lines.length < 2) { document.execCommand('insertText', false, lines[0] || ''); return; }
+          const [before, after] = around();
+          insertLines(before, lines, after); focusTodo(id, idx + lines.length - 1);
+        };
+        el.onkeydown = e => {
+          if (e.isComposing) return;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (!text().trim()) {
+              if (it.todos.length > 1) changeTodos(it, list => list.splice(idx, 1)); else el.blur();
+              return;
+            }
+            const [before, after] = around();
+            insertLines(before, ['', ''], after); focusTodo(id, idx + 1, false);
+          } else if (e.key === 'Backspace' && idx > 0) {
+            const [before, after] = around();
+            if (before || !window.getSelection().isCollapsed) return;
+            e.preventDefault();
+            const prev = it.todos[idx - 1], size = prev.text.length;
+            changeTodos(it, list => { prev.text += after; list.splice(idx, 1); });
+            focusTodo(id, idx - 1);
+            const node = container.querySelector(`[data-btodo-txt="${id}:${idx - 1}"]`).firstChild;
+            if (node) window.getSelection().collapse(node, size);
+          } else if (e.key === 'Escape') el.blur();
         };
       });
 
@@ -3937,19 +4127,18 @@
           c.x = (c.x || 0) + 24; c.y = (c.y || 0) + 24; c.z = getMaxZ() + 1;
           board.items.push(c); clones.push(c.id);
         });
-        selectedBoardItemIds = clones; touchBoard(); renderBoards(container); showToast('Duplicado!');
+        selectedBoardItemIds = clones; touchBoard(); renderBoards(container);
       };
       const actDel = container.querySelector('#brd-act-del');
-      const confirmDeleteItems = () => {
+      // Dentro do board apaga direto; Ctrl+Z desfaz.
+      const deleteItems = () => {
         const rmSet = new Set(selectedBoardItemIds);
-        confirmAction(rmSet.size > 1 ? `Excluir os ${rmSet.size} itens selecionados?` : 'Excluir este item do board?', () => {
-          pushBoardHistory();
-          board.items = board.items.filter(it => !rmSet.has(it.id));
-          board.connections = board.connections.filter(c => !rmSet.has(c.fromId) && !rmSet.has(c.toId));
-          selectedBoardItemIds = []; touchBoard(); renderBoards(container); showToast(rmSet.size > 1 ? 'Itens excluídos!' : 'Item excluído!');
-        }, 'Excluir');
+        pushBoardHistory();
+        board.items = board.items.filter(it => !rmSet.has(it.id));
+        board.connections = board.connections.filter(c => !rmSet.has(c.fromId) && !rmSet.has(c.toId));
+        selectedBoardItemIds = []; touchBoard(); renderBoards(container);
       };
-      if (actDel) actDel.onclick = confirmDeleteItems;
+      if (actDel) actDel.onclick = deleteItems;
 
       const refreshConnSvg = () => {
         const connSvg = container.querySelector('#brd-conn-svg');
@@ -4323,7 +4512,7 @@
             try {
               const prev = JSON.parse(boardHistory.pop());
               board.items = prev.items || []; board.connections = prev.connections || [];
-              selectedBoardItemIds = []; selectedConnId = null; touchBoard(); renderBoards(container); showToast('Ação desfeita!');
+              selectedBoardItemIds = []; selectedConnId = null; touchBoard(); renderBoards(container);
             } catch (err) {}
           }
           return;
@@ -4331,7 +4520,7 @@
         if (isMod && e.key.toLowerCase() === 'c' && !isEditingText && selectedBoardItemIds.length) {
           e.preventDefault();
           boardClipboard = board.items.filter(it => selectedBoardItemIds.includes(it.id)).map(it => JSON.parse(JSON.stringify(it)));
-          showToast(`${boardClipboard.length} item(s) copiado(s)!`); return;
+          return;
         }
         if (isMod && e.key.toLowerCase() === 'v' && !isEditingText && boardClipboard.length) {
           const clipItems = (e.clipboardData && e.clipboardData.items) || [];
@@ -4346,12 +4535,12 @@
               board.items.push(copy); pastedIds.push(copy.id);
             });
             boardClipboard = boardClipboard.map(orig => ({ ...orig, x: (orig.x || 0) + 28, y: (orig.y || 0) + 28 }));
-            selectedBoardItemIds = pastedIds; selectedConnId = null; touchBoard(); renderBoards(container); showToast('Colado!'); return;
+            selectedBoardItemIds = pastedIds; selectedConnId = null; touchBoard(); renderBoards(container); return;
           }
         }
         if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditingText) {
-          if (selectedConnId) { e.preventDefault(); const cid = selectedConnId; confirmAction('Excluir esta seta?', () => { pushBoardHistory(); board.connections = board.connections.filter(c => c.id !== cid); selectedConnId = null; touchBoard(); renderBoards(container); showToast('Seta excluída!'); }, 'Excluir'); return; }
-          if (selectedBoardItemIds.length) { e.preventDefault(); confirmDeleteItems(); }
+          if (selectedConnId) { e.preventDefault(); pushBoardHistory(); board.connections = board.connections.filter(c => c.id !== selectedConnId); selectedConnId = null; touchBoard(); renderBoards(container); return; }
+          if (selectedBoardItemIds.length) { e.preventDefault(); deleteItems(); }
         }
       };
 
@@ -4363,7 +4552,7 @@
         card.onpointerdown = e => {
           if (e.button === 1) return;
           if (e.target.closest('[data-bres]')) return;
-          if (e.target.closest('[data-btodo-chk]') || e.target.closest('[data-btodo-add]') || e.target.closest('a')) return;
+          if (e.target.closest('[data-btodo-txt]') || e.target.closest('[data-btodo-chk]') || e.target.closest('[data-btodo-add]') || e.target.closest('a')) return;
           const isEditing = e.target.closest('[data-bedit]');
           if (isEditing && document.activeElement === isEditing) return;
           e.stopPropagation();
@@ -4371,7 +4560,7 @@
             if (!boardConnectFromId) { boardConnectFromId = id; renderBoards(container); }
             else if (boardConnectFromId !== id) {
               board.connections.push({ id: 'conn-' + Date.now(), fromId: boardConnectFromId, toId: id, kind: boardTool, color: '#1e1b1e' });
-              boardConnectFromId = null; boardTool = 'select'; touchBoard(); renderBoards(container); showToast('Conectado!');
+              boardConnectFromId = null; boardTool = 'select'; touchBoard(); renderBoards(container);
             }
             return;
           }
@@ -4414,9 +4603,17 @@
           if (!item || !card) return;
           pushBoardHistory();
           const sx = e.clientX, sy = e.clientY, ow = item.w || card.offsetWidth, oh = item.h || card.offsetHeight;
+          const pic = item.type === 'image' ? card.querySelector('img') : null;
+          const ratio = pic && pic.naturalWidth ? pic.naturalWidth / pic.naturalHeight : ow / oh;
           const onMove = ev => {
-            const nw = Math.max(120, Math.round(ow + (ev.clientX - sx) / boardViewport.zoom));
-            const nh = Math.max(60, Math.round(oh + (ev.clientY - sy) / boardViewport.zoom));
+            let nw = Math.max(120, Math.round(ow + (ev.clientX - sx) / boardViewport.zoom));
+            let nh = Math.max(60, Math.round(oh + (ev.clientY - sy) / boardViewport.zoom));
+            // Shift mantém a proporção; no toque não há Shift, então imagens sempre mantêm.
+            if (ev.shiftKey || (pic && ev.pointerType === 'touch')) {
+              const dx = (ev.clientX - sx) / boardViewport.zoom, dy = (ev.clientY - sy) / boardViewport.zoom;
+              const wide = Math.max((ow + dx + (oh + dy) * ratio) / 2, 60 * Math.max(1, ratio));
+              nw = Math.round(wide); nh = Math.round(wide / ratio);
+            }
             item.w = nw; item.h = nh; item.autoSize = false; item.manualSize = true;
             card.style.width = nw + 'px'; card.style.height = nh + 'px';
             if (item.type === 'note') {
@@ -4444,7 +4641,12 @@
         ed.onkeyup = () => saveSelectionRange();
         ed.onkeydown = e => {
           if (e.key === 'Tab') {
-            e.preventDefault(); document.execCommand(e.shiftKey ? 'outdent' : 'indent', false, null); item.html = ed.innerHTML; touchBoard();
+            e.preventDefault();
+            // Fora de uma lista, Tab começa um tópico; dentro dela, cria o subtópico.
+            const at = window.getSelection().anchorNode, li = at && (at.nodeType === 1 ? at : at.parentElement).closest('li');
+            if (li && ed.contains(li)) document.execCommand(e.shiftKey ? 'outdent' : 'indent', false, null);
+            else if (!e.shiftKey) document.execCommand('insertUnorderedList', false, null);
+            item.html = ed.innerHTML; touchBoard();
           }
         };
         ed.oninput = () => {
@@ -4476,7 +4678,7 @@
         if (logoutBtn) logoutBtn.classList.remove('hidden');
       } catch (err) {}
       render();
-      showToast('Bem-vinda de volta!');
+     
       return false;
     };
     const loginFormEl = document.getElementById('login-form');
@@ -4501,15 +4703,16 @@
     document.getElementById('btn-logout').onclick = async () => {
       if (HOST && HOST.auth) {
         if (cloud.dirty) await Promise.race([pushCloud(), new Promise(ok => setTimeout(ok, 6000))]);
-        const leave = async () => { cloud.col = null; await HOST.auth.logout(); try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} location.reload(); };
+        const leave = async () => { cloud.col = null; await HOST.auth.logout(); try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} await clearBig(); location.reload(); };
         if (cloud.dirty) confirmAction('Há alterações que ainda não subiram para a nuvem. Sair agora apaga essas alterações.', leave);
         else leave();
         return;
-      } setAuthenticated(false); render(); showToast('Você saiu.');
+      } setAuthenticated(false); render();
     };
     document.getElementById('btn-toggle-sidebar').onclick = () => { sidebarOpen = !sidebarOpen; render(); };
-    document.getElementById('btn-toggle-theme').onclick = () => { state.settings.darkMode = !state.settings.darkMode; saveState(); applyTheme(); };
+    document.getElementById('btn-toggle-theme').onclick = () => { setThemeMode(isDark() ? 'light' : 'dark'); };
     document.getElementById('modal-close-btn').onclick = closeModal;
+    document.getElementById('cloud-pill').onclick = openSyncSheet;
     document.getElementById('modal-overlay').onclick = e => { if (e.target.id === 'modal-overlay') closeModal(); };
     document.addEventListener('click', () => {
       document.querySelectorAll('[data-ff-menu], [data-task-menu], [data-dt-menu], [data-brd-menu], [data-ord-menu], #ff-plus-menu').forEach(m => m.classList.add('hidden'));

@@ -19,6 +19,7 @@
 
   const auth = {
     signedIn: !!owner,
+    email: read('miwahub_email') || '',
     onSignedOut: null,
     async login(email, password) {
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -33,13 +34,14 @@
       try {
         if (owner && owner !== id) localStorage.removeItem(STATE);
         localStorage.setItem(OWNER, id);
+        localStorage.setItem('miwahub_email', data.user.email || email);
       } catch (e) {}
       await shareAccess(data.session).catch(() => {});
       return '';
     },
     async logout() {
       await sb.auth.signOut({ scope: 'local' }).catch(() => {});
-      try { localStorage.removeItem(OWNER); } catch (e) {}
+      try { localStorage.removeItem(OWNER); localStorage.removeItem('miwahub_email'); } catch (e) {}
       if (window.caches) await Promise.all(['miwahub-acesso', 'miwahub-arquivos'].map(n => caches.delete(n))).catch(() => {});
     }
   };
@@ -88,7 +90,7 @@
     }
     function refresh() {
       if (busy) { again = true; return busy; }
-      busy = load().catch(e => { if (e && e.code === 'setup' && fail) fail(e); }).finally(() => {
+      busy = load().then(() => true, e => { if (e && e.code === 'setup' && fail) fail(e); return false; }).finally(() => {
         busy = null;
         if (again) { again = false; setTimeout(refresh, 300); }
       });
@@ -103,6 +105,7 @@
       } finally { writes++; }
     };
     return {
+      refresh,
       collection: () => ({
         doc: k => ({
           set: data => write(k, sb.from(TABLE).upsert({ dono: owner, chave: k, dados: data, atualizado_em: new Date().toISOString() }, { onConflict: 'dono,chave' }).select('atualizado_em'), data),
@@ -157,6 +160,7 @@
   let db = null;
   window.miwaNuvem = {
     auth, maxMb: 50, anyVideo: true,
+    refresh: async () => db ? db.refresh() : false,
     async use(name) {
       if (name === 'db') return db || (db = makeDb());
       return name === 'assets' ? assets : name === 'downloads' ? downloads : null;
