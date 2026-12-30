@@ -37,7 +37,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   <script>
 /* Liga o MiwaHub ao Supabase: login, itens e arquivos. O index.html usa window.miwaNuvem. */
 (() => {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // Ctrl+Shift+R abre a página sem o sw.js, e aí os arquivos da nuvem não apareceriam. Recarrega uma vez do jeito normal.
+    navigator.serviceWorker.getRegistration().then(reg => {
+      if (!reg || !reg.active || navigator.serviceWorker.controller) return;
+      const last = Number(sessionStorage.getItem('miwahub_recarga') || 0);
+      if (Date.now() - last < 60000) return;
+      sessionStorage.setItem('miwahub_recarga', Date.now());
+      location.reload();
+    }).catch(() => {});
+  }
   const cfg = window.MIWA_CONFIG || {};
   const url = String(cfg.url || '').trim().replace(/\/+$/, ''), key = String(cfg.chave || '').trim();
   if (!url || !key || !window.supabase) return;
@@ -246,8 +256,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const name = owner + '/' + generateId() + '.' + ext;
       const { error } = await sb.storage.from(BUCKET).upload(name, blob, { contentType: blob.type || 'application/octet-stream', cacheControl: '31536000' });
       if (error) {
-        const st = Number(error.statusCode || error.status || 0);
-        throw { code: !st || st >= 500 || st === 401 || st === 429 ? 'store_unavailable' : 'unsupported_type', message: error.message };
+        const st = [error.statusCode, error.status].map(Number).find(n => n > 0) || 0;
+        throw { code: st === 0 || st >= 500 || st === 401 || st === 429 ? 'store_unavailable' : 'unsupported_type', message: error.message };
       }
       return { path: 'arquivo/' + name };
     }
@@ -269,8 +279,30 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
   };
 
+  /* Plano B para arquivos da nuvem: se um não abrir pelo caminho normal, baixa direto com o login. */
+  const copies = new Map();
+  const pathOf = src => { const m = /(?:^|\/)arquivo\/([A-Za-z0-9-]+\/[A-Za-z0-9.-]+)$/.exec(String(src || '').split('?')[0]); return m && m[1]; };
+  async function fileBlob(src) {
+    const path = pathOf(src);
+    if (!path) return null;
+    await within(sb.auth.getSession(), 15000);
+    const { data, error } = await sb.storage.from(BUCKET).download(path);
+    if (error || !data) throw error || new Error('vazio');
+    return data;
+  }
+  window.addEventListener('error', async e => {
+    const el = e.target;
+    if (!el || !/^(IMG|VIDEO)$/.test(el.tagName)) return;
+    const src = el.getAttribute('src'), path = pathOf(src);
+    if (!path) return;
+    if (!copies.has(path)) copies.set(path, fileBlob(src).then(b => URL.createObjectURL(b)));
+    try { const link = await copies.get(path); if (el.getAttribute('src') === src) el.src = link; }
+    catch (err) { setTimeout(() => copies.delete(path), 15000); }
+  }, true);
+
   let db = null;
   window.miwaNuvem = {
+    fileBlob,
     auth, maxMb: 50, anyVideo: true,
     lastProblem: () => lastProblem,
     refresh: async () => db ? db.refresh() : false,
@@ -1116,11 +1148,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
     function cloudLongText() {
       if (cloud.status === 'salvo' && !cloud.message && !cloud.skipped && cloud.lastOk) return `Tudo salvo às ${cloud.lastOk.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`;
-      return (cloud.message || CLOUD_LONG[cloud.status]) + (cloud.skipped ? ` ${cloud.skipped} arquivo(s) não puderam subir e não aparecem nos outros aparelhos.` : '');
+      return (cloud.message || CLOUD_LONG[cloud.status]) + (cloud.skipped ? ` ${cloud.skipped} arquivo(s) não puderam subir e não aparecem nos outros aparelhos${cloud.skipWhy ? ' (' + cloud.skipWhy + ')' : ''}.` : '');
     }
     const showGate = on => { const g = document.getElementById('cloud-gate'); g.classList.toggle('hidden', !on); g.classList.toggle('flex', on); };
 
-    let lastTyped = 0, pointerIsDown = false;
+    let lastTyped = 0, pointerIsDown = false, lastMouse = null;
+    window.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') lastMouse = { clientX: e.clientX, clientY: e.clientY, pointerType: 'mouse' }; }, { passive: true, capture: true });
     document.addEventListener('input', () => { lastTyped = Date.now(); }, true);
     window.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
     ['pointerup', 'pointercancel', 'blur'].forEach(n => window.addEventListener(n, () => { pointerIsDown = false; }, true));
@@ -1239,7 +1272,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
               try { const up = await cloud.assets.upload(await toUploadable(m[1].toLowerCase(), m[2])); cloud.uploaded[h] = up.path || '/_blob/' + up.id; }
               catch (e) {
                 if (['store_unavailable', 'rate_limited', 'upstream_error', 'upstream_auth'].includes(e && e.code)) { held.add(key); reason = 'Um arquivo ainda não subiu; o resto já está salvo. Continuo tentando.'; continue; }
-                cloud.uploaded[h] = null;
+                cloud.uploaded[h] = null; cloud.skipWhy = (e && e.message) || '';
                 showToast('Um arquivo não pôde subir para a nuvem.');
               }
             }
@@ -1334,10 +1367,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if (!HOST.anyVideo && file.type.startsWith('video/') && !/^video\/(mp4|webm)$/.test(file.type)) { showToast('Este formato de vídeo não sincroniza. Envie em MP4 ou WebM.'); return false; }
       return true;
     }
+    // Baixa um arquivo guardado; se o caminho normal falhar, usa o plano B da nuvem.
+    async function readFile(src) {
+      try { const res = await fetch(src); if (res.ok) return await res.blob(); } catch (e) {}
+      const b = HOST && HOST.fileBlob ? await HOST.fileBlob(src) : null;
+      if (!b) throw new Error('arquivo não abriu');
+      return b;
+    }
     async function saveFileToDevice(it) {
       try {
         const m = /^data:([^;,]+)[^,]*;base64,(.*)$/s.exec(it.dataUrl);
-        const blob = m ? new Blob([Uint8Array.from(atob(m[2]), ch => ch.charCodeAt(0))], { type: m[1] }) : await (await fetch(it.dataUrl)).blob();
+        const blob = m ? new Blob([Uint8Array.from(atob(m[2]), ch => ch.charCodeAt(0))], { type: m[1] }) : await readFile(it.dataUrl);
         await cloud.downloads.save({ filename: it.fileName || it.title || 'arquivo', data: blob });
       } catch (e) { showToast('O arquivo não foi baixado.'); }
     }
@@ -1345,9 +1385,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       let text = JSON.stringify(buildSnapshotPayload()), missing = 0;
       for (const url of new Set(text.match(/\/_blob\/[A-Za-z0-9_-]+|arquivo\/[A-Za-z0-9-]+\/[A-Za-z0-9.-]+/g) || [])) {
         try {
-          const res = await fetch(url);
-          if (!res.ok) throw 0;
-          const blob = await res.blob();
+          const blob = await readFile(url);
           const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(blob); });
           text = text.split(url).join(data);
         } catch (e) { missing++; }
@@ -4153,7 +4191,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
                 ${SHAPES.map(([k, label]) => `<button type="button" draggable="true" data-shape="${k}" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-black/5 cursor-pointer flex items-center gap-2.5"><span class="w-4 h-4 shrink-0 block">${shapeSvg({ shape: k, bgColor: 'transparent', strokeColor: 'currentColor', strokeW: 1.6, round: 12 }, 16, 16)}</span>${label}</button>`).join('')}
               </div>
             </div>
-            <button type="button" id="brd-dropper" title="Conta-gotas: pega uma cor e pinta o que está selecionado (sem seleção, copia a cor)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer hover:bg-black/5">${DROPPER_ICON}<span>Conta-gotas</span></button>
+            <button type="button" id="brd-dropper" title="Conta-gotas (tecla I): pega uma cor e pinta o que está selecionado (sem seleção, copia a cor)" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer hover:bg-black/5">${DROPPER_ICON}<span>Conta-gotas</span></button>
 
             ${selectedBoardItemIds.length > 0 ? `
               <div class="h-5 w-px mx-1" style="background: var(--border);"></div>
@@ -4872,9 +4910,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (!src || readable.has(src)) return;
         readable.set(src, null);
         try {
-          const res = await fetch(src);
-          if (!res.ok) throw 0;
-          const link = URL.createObjectURL(await res.blob()), im = new Image();
+          const link = URL.createObjectURL(await readFile(src)), im = new Image();
           im.src = link; await im.decode();
           readable.set(src, im);
         } catch (e) { readable.set(src, false); }
@@ -4967,6 +5003,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         events.pointercancel = e => { if (e.pointerId === finger) end(null); };
         events.keydown = e => { if (e.key === 'Escape') { e.stopPropagation(); end(null); } };
         Object.entries(events).forEach(([n, fn]) => window.addEventListener(n, fn, true));
+        if (lastMouse) show(lastMouse);
         const outside = tip.querySelector('[data-native-drop]');
         if (outside) outside.onclick = async e => {
           e.stopPropagation();
@@ -5394,6 +5431,12 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (currentRoute !== 'boards' || !activeBoardId) return;
         const activeTag = (document.activeElement && document.activeElement.tagName) || '';
         const isEditingText = document.activeElement && document.activeElement.isContentEditable;
+        // I liga o conta-gotas, menos quando a tecla é para escrever.
+        const typing = isEditingText || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || (activeTag === 'INPUT' && !/^(range|color|checkbox)$/.test(document.activeElement.type));
+        if (e.key.toLowerCase() === 'i' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat
+          && document.getElementById('modal-overlay').classList.contains('hidden') && !stageWrap.classList.contains('picking')) {
+          e.preventDefault(); container.querySelector('#brd-dropper').click(); return;
+        }
         if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
         if (!document.getElementById('modal-overlay').classList.contains('hidden')) return;
         const isMod = e.ctrlKey || e.metaKey;
