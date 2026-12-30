@@ -4803,17 +4803,32 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (!m || (m[4] !== undefined && Number(m[4]) < 0.1)) return null;
         return '#' + m.slice(1, 4).map(v => Math.round(Number(v)).toString(16).padStart(2, '0')).join('');
       };
+      // O navegador não deixa ler os pixels de certas imagens guardadas na nuvem; uma cópia baixada resolve.
+      const readable = new Map();
+      const loadReadable = async src => {
+        if (!src || readable.has(src)) return;
+        readable.set(src, null);
+        try {
+          const res = await fetch(src);
+          if (!res.ok) throw 0;
+          const link = URL.createObjectURL(await res.blob()), im = new Image();
+          im.src = link; await im.decode();
+          readable.set(src, im);
+        } catch (e) { readable.set(src, false); }
+      };
+      const freeReadable = () => { readable.forEach(im => { if (im) URL.revokeObjectURL(im.src); }); readable.clear(); };
       const imageColor = (img, x, y) => {
+        const copy = readable.get(img.getAttribute('src'));
         try {
           const b = img.getBoundingClientRect(), nw = img.naturalWidth, nh = img.naturalHeight;
           const k = (img.classList.contains('object-cover') ? Math.max : Math.min)(b.width / nw, b.height / nh);
           const px = (x - b.left - (b.width - nw * k) / 2) / k, py = (y - b.top - (b.height - nh * k) / 2) / k;
           if (px < 0 || py < 0 || px >= nw || py >= nh) return null;
           const cv = document.createElement('canvas'); cv.width = cv.height = 1;
-          const g = cv.getContext('2d'); g.drawImage(img, -Math.floor(px), -Math.floor(py));
+          const g = cv.getContext('2d'); g.drawImage(copy || img, -Math.floor(px), -Math.floor(py));
           const d = g.getImageData(0, 0, 1, 1).data;
           return toHex(`rgba(${d[0]}, ${d[1]}, ${d[2]}, ${d[3] / 255})`);
-        } catch (e) { return null; }
+        } catch (e) { return copy === null ? 'wait' : 'blocked'; }
       };
       const colorAt = (x, y) => {
         const seen = new Set();
@@ -4831,6 +4846,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
               continue;
             }
           }
+          if (el.tagName === 'IMG') { const c = imageColor(el, x, y); if (c) return c; }
           const c = toHex(getComputedStyle(el).backgroundColor);
           if (c) return c;
         }
@@ -4850,12 +4866,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         lens.innerHTML = '<span style="width:36px;height:36px;border-radius:50%;border:2px solid #fff;"></span><span></span>';
         document.body.appendChild(lens);
         stageWrap.classList.add('picking');
-        let color = null, frame = 0, finger = null;
+        let color = null, frame = 0, finger = null, last = null;
+        Promise.all([...stageWrap.querySelectorAll('img')].map(im => loadReadable(im.getAttribute('src')).then(() => { if (last && lens.isConnected) show(last); })));
         const show = e => {
+          last = { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType };
           color = stageWrap.contains(document.elementFromPoint(e.clientX, e.clientY)) ? colorAt(e.clientX, e.clientY) : null;
+          const note = { wait: 'Lendo a imagem…', blocked: 'Não dá para ler esta imagem' }[color];
           lens.style.display = color ? 'flex' : 'none';
           if (!color) return;
-          lens.children[0].style.background = color; lens.children[1].textContent = color.toUpperCase();
+          lens.children[0].style.background = note ? 'transparent' : color; lens.children[1].textContent = note || color.toUpperCase();
+          if (note) color = null;
           const w = lens.offsetWidth, h = lens.offsetHeight, touch = e.pointerType === 'touch';
           const x = touch ? e.clientX - w / 2 : e.clientX + 18, y = touch ? e.clientY - h - 34 : e.clientY + 18;
           lens.style.transform = `translate(${Math.max(8, Math.min(innerWidth - w - 8, x))}px, ${Math.max(8, Math.min(innerHeight - h - 8, y))}px)`;
@@ -4864,6 +4884,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         const end = c => {
           cancelAnimationFrame(frame);
           Object.entries(events).forEach(([n, fn]) => window.removeEventListener(n, fn, true));
+          freeReadable();
           tip.remove(); lens.remove(); stageWrap.classList.remove('picking'); done(c);
         };
         const swallow = () => {
